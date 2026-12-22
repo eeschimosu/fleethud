@@ -16,6 +16,9 @@ let package = Package(
     targets: [
         .target(
             name: "FleetHUDKit",
+            resources: [
+                .copy("PrivacyInfo.xcprivacy"),
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
             ]

@@ -142,7 +142,15 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
 
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.status()).toBe(200);
-    expect(await sitemap.text()).toContain("https://fleethud.iglustar.io/");
+    const sitemapText = await sitemap.text();
+    expect(sitemapText).toContain("https://fleethud.iglustar.io/");
+    expect(sitemapText).toContain("https://fleethud.iglustar.io/privacy");
+
+    const privacy = await request.get("/privacy");
+    expect(privacy.status()).toBe(200);
+    const privacyHtml = await privacy.text();
+    expect(privacyHtml).toContain("https://fleethud.iglustar.io/privacy");
+    expect(privacyHtml).toContain("zero third-party analytics");
 
     const llms = await request.get("/llms.txt");
     expect(llms.status()).toBe(200);

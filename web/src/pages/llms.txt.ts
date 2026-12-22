@@ -14,6 +14,7 @@ FleetHUD monitors Mac, Linux, and CI nodes in one glanceable instrument: CPU, RA
 ## Key Resources
 - [FleetHUD Overview & Interactive Cockpit](${siteUrl("/")}): Public marketing page with an interactive demo fleet and WebMCP tools, light by default with a dark theme. (Upcoming canonical domain: \`${UPCOMING_DOMAIN}\`.)
 - [FleetHUD Cloud Sync Console](${siteUrl("/console")}): Better Auth + Passkey + Magic Link workspace backed by Cloudflare D1 for syncing hosts, alert rules, and SHA-256 Apple Keychain Bearer tokens.
+- [Privacy Policy](${siteUrl("/privacy")}): Zero third-party tracking, local-first Darwin and Go telemetry, and minimal opt-in Cloud Console retention.
 - [OpenAPI 3.1 Specification](${siteUrl("/openapi.json")}): Machine-readable API contract (also mirrored at \`${siteUrl("/api/openapi.json")}\`).
 - [MCP Discovery Manifest](${siteUrl("/.well-known/mcp.json")}): Streamable HTTP MCP server capabilities and tool registry.
 - [Streamable HTTP MCP Endpoint](${siteUrl("/mcp")}): JSON-RPC 2.0 endpoint (\`initialize\`, \`ping\`, \`tools/list\`, \`tools/call\`).
