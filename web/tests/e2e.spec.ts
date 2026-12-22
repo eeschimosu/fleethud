@@ -89,7 +89,7 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
 
     // Verify SEO canonical + SoftwareApplication & FAQPage JSON-LD
     const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
-    expect(canonical).toBe("https://fleethud.ichim.me/");
+    expect(canonical).toBe("https://fleethud.iglustar.io/");
     const ldJsonText = await page.locator('script[type="application/ld+json"]').textContent();
     expect(ldJsonText).toContain("SoftwareApplication");
     expect(ldJsonText).toContain("FAQPage");
@@ -138,11 +138,11 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
   test("SEO/AEO endpoints, OpenAPI 3.1, and Streamable HTTP MCP work cleanly", async ({ request }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
-    expect(await robots.text()).toContain("Sitemap: https://fleethud.ichim.me/sitemap.xml");
+    expect(await robots.text()).toContain("Sitemap: https://fleethud.iglustar.io/sitemap.xml");
 
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.status()).toBe(200);
-    expect(await sitemap.text()).toContain("https://fleethud.ichim.me/");
+    expect(await sitemap.text()).toContain("https://fleethud.iglustar.io/");
 
     const llms = await request.get("/llms.txt");
     expect(llms.status()).toBe(200);

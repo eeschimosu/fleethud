@@ -29,7 +29,7 @@ public final class FleetStore {
     public var alertRules: AlertRuleSet
     public var selectedTab: FleetTab = .fleet
     public var selectedHostId: String?
-    public var collectorURLText: String = "https://fleethud.ichim.me/api/fleet/snapshot"
+    public var collectorURLText: String = "https://fleethud.iglustar.io/api/fleet/snapshot"
     public var hasStoredToken: Bool = false
     public var isRefreshing: Bool = false
     public var lastErrorMessage: String?

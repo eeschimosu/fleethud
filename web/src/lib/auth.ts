@@ -53,8 +53,10 @@ export function createAuth(env: AuthRuntimeEnv, request: Request) {
     }),
     trustedOrigins: isLocal
       ? [
+          "https://fleethud.iglustar.io",
           "https://fleethud.ichim.me",
           "https://fleethud.app",
+          "http://fleethud.iglustar.io",
           "http://fleethud.ichim.me",
           "http://127.0.0.1:4321",
           "http://localhost:4321",
@@ -63,7 +65,12 @@ export function createAuth(env: AuthRuntimeEnv, request: Request) {
           "http://127.0.0.1:8791",
           "http://localhost:8791",
         ]
-      : ["https://fleethud.ichim.me", "https://fleethud.app", originUrl.origin],
+      : [
+          "https://fleethud.iglustar.io",
+          "https://fleethud.ichim.me",
+          "https://fleethud.app",
+          originUrl.origin,
+        ],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,

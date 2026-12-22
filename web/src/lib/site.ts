@@ -1,7 +1,7 @@
 export const SITE_URL = (
   import.meta.env.SITE_URL ||
   import.meta.env.PUBLIC_SITE_URL ||
-  "https://fleethud.ichim.me"
+  "https://fleethud.iglustar.io"
 ).replace(/\/+$/, "");
 
 export const UPCOMING_DOMAIN = "fleethud.app";

@@ -2,7 +2,7 @@
 
 **Native Swift 6 macOS menu-bar monitor, iOS app, WidgetKit companion, and zero-dependency Go read-only collector for multi-machine AI coding fleets.**
 
-[![Live Preview](https://img.shields.io/badge/Live%20Preview-fleethud.ichim.me-B4492B?style=flat-square)](https://fleethud.ichim.me)
+[![Live Preview](https://img.shields.io/badge/Live%20Preview-fleethud.iglustar.io-B4492B?style=flat-square)](https://fleethud.iglustar.io)
 [![Swift 6](https://img.shields.io/badge/Swift-6-F05138?style=flat-square)](apple/FleetHUDKit)
 [![Go 1.24](https://img.shields.io/badge/Go-1.24%20Zero--Dep-00ADD8?style=flat-square)](agent)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3F6212?style=flat-square)](LICENSE)
@@ -11,7 +11,7 @@ Running parallel Claude Code, Codex, or Gemini sessions across a MacBook, a Linu
 
 **FleetHUD** replaces heavy Grafana browser tabs with a tactile, light-by-default native instrument in your macOS menu bar and on your iPhone Lock Screen — backed by a read-only Go collector and an optional self-hostable Cloudflare Workers + D1 Cloud Sync Console.
 
-> **Try the live interactive cockpit:** [https://fleethud.ichim.me](https://fleethud.ichim.me)
+> **Try the live interactive cockpit:** [https://fleethud.iglustar.io](https://fleethud.iglustar.io)
 > Includes live scenario switching, the scrollable strip-chart night recorder, Light/Dark toggle, OpenAPI 3.1 (`/openapi.json`), and a live Streamable HTTP MCP endpoint (`POST /mcp`).
 
 ---

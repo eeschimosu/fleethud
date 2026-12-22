@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { FLEET_SCENARIOS, type ScenarioKey } from "../data/fleetFixtures";
 import * as schema from "../db/schema";
 import { jsonResponse, requireSessionOrBearerUser } from "../lib/session";
+import { siteUrl } from "../lib/site";
 
 export const prerender = false;
 
@@ -181,7 +182,7 @@ export const GET: APIRoute = () =>
     protocolVersion: PROTOCOL_VERSION,
     transport: "streamable-http",
     hint: "Send JSON-RPC 2.0 POST requests (initialize, ping, tools/list, tools/call).",
-    manifest: "https://fleethud.ichim.me/.well-known/mcp.json",
+    manifest: siteUrl("/.well-known/mcp.json"),
   });
 
 export const POST: APIRoute = async (context) => {

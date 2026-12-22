@@ -3,7 +3,7 @@
 ## 1. Architecture
 The marketing site, interactive HUD workbench, Cloud Sync Console, OpenAPI 3.1 contract, and Streamable HTTP MCP server (`web/`) are built with **Astro 5 + React 19 + Tailwind v4** and run on **Cloudflare Workers Static Assets** backed by **Cloudflare D1** (`web/wrangler.jsonc`).
 
-- **Live Preview:** [`https://fleethud.ichim.me`](https://fleethud.ichim.me)
+- **Live Preview:** [`https://fleethud.iglustar.io`](https://fleethud.iglustar.io) (legacy alias `fleethud.ichim.me` also routed)
 - **Env-Driven Origin:** Set `SITE_URL` at build time and `APP_URL` in Worker vars to target any custom domain (for example `https://fleethud.app` or your own self-hosted domain).
 
 | Route | Runtime | Purpose |

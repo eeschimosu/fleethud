@@ -29,8 +29,7 @@ FLEETHUD_AGENT_TOKEN="$TOKEN" fleethud-agent \\
         <code>{command}</code>
       </pre>
       <p className="sm mt-4 text-[var(--ink-3)]">
-        Builds from source with Go 1.24 or later. The repository is private during the beta, so the
-        script needs a GitHub account with access.
+        Builds from source with Go 1.24 or later. Open-source (MIT) and read-only by construction.
       </p>
     </div>
   );

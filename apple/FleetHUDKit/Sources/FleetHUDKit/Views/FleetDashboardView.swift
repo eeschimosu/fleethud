@@ -345,11 +345,11 @@ public struct FleetDashboardView: View {
                     Text("Cloud Sync & collector endpoint")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(SiennaTheme.inkPrimary)
-                    Text("Connect to FleetHUD Cloud Console (`fleethud.ichim.me/api/fleet/snapshot`) or a Tailscale `fleethud-agent` JSON endpoint. Bearer tokens are stored in Apple Keychain.")
+                    Text("Connect to FleetHUD Cloud Console (`fleethud.iglustar.io/api/fleet/snapshot`) or a Tailscale `fleethud-agent` JSON endpoint. Bearer tokens are stored in Apple Keychain.")
                         .font(.caption)
                         .foregroundStyle(SiennaTheme.inkSecondary)
 
-                    TextField("https://fleethud.ichim.me/api/fleet/snapshot", text: $store.collectorURLText)
+                    TextField("https://fleethud.iglustar.io/api/fleet/snapshot", text: $store.collectorURLText)
                         .textFieldStyle(.plain)
                         .font(.footnote.monospaced())
                         .padding(10)

@@ -3,7 +3,7 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
-const site = process.env.SITE_URL || "https://fleethud.ichim.me";
+const site = process.env.SITE_URL || "https://fleethud.iglustar.io";
 
 export default defineConfig({
   site,

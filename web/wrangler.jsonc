@@ -19,11 +19,15 @@
     }
   ],
   "vars": {
-    "APP_URL": "https://fleethud.ichim.me",
+    "APP_URL": "https://fleethud.iglustar.io",
     "EMAIL_FROM": "noreply@fleethud.ichim.me",
     "EMAIL_FROM_NAME": "FleetHUD"
   },
   "routes": [
+    {
+      "pattern": "fleethud.iglustar.io",
+      "custom_domain": true
+    },
     {
       "pattern": "fleethud.ichim.me",
       "custom_domain": true
