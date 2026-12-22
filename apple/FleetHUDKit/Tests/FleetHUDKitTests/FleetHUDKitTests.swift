@@ -1,0 +1,189 @@
+import Foundation
+import Testing
+@testable import FleetHUDKit
+
+@Suite("FleetHUDKit Core Telemetry")
+struct FleetHUDKitTests {
+    @Test("Healthy demo scenario reports 4 online hosts and zero critical alerts")
+    func healthyScenarioMetrics() {
+        let now = Date(timeIntervalSince1970: 1_766_300_000)
+        let snapshot = MockFleetProvider.snapshot(for: .healthy, now: now)
+
+        #expect(snapshot.hosts.count == 4)
+        #expect(snapshot.onlineHostCount == 4)
+        #expect(snapshot.failedUnitCount == 0)
+        #expect(snapshot.lanes.count == 6)
+        #expect(snapshot.alerts(referenceDate: now).isEmpty)
+        #expect(snapshot.overallSeverity(referenceDate: now) == .healthy)
+    }
+
+    @Test("Quota pressure scenario flags critical quota burn above 90 percent")
+    func quotaPressureAlerts() {
+        let now = Date(timeIntervalSince1970: 1_766_300_000)
+        let snapshot = MockFleetProvider.snapshot(for: .quotaPressure, now: now)
+
+        #expect(snapshot.overallSeverity(referenceDate: now) == .critical)
+        let alerts = snapshot.alerts(referenceDate: now)
+        #expect(alerts.contains { $0.id == "quota-claude-a" && $0.severity == .critical })
+        #expect(alerts.contains { $0.id == "lane-lane-q3" && $0.severity == .critical })
+    }
+
+    @Test("Degraded offline scenario captures offline host, failed units, and stale backups")
+    func degradedOfflineAlerts() {
+        let now = Date(timeIntervalSince1970: 1_766_300_000)
+        let snapshot = MockFleetProvider.snapshot(for: .degradedOffline, now: now)
+
+        #expect(snapshot.onlineHostCount == 2)
+        #expect(snapshot.failedUnitCount == 2)
+        let alerts = snapshot.alerts(referenceDate: now)
+        #expect(alerts.contains { $0.id == "host-offline-ci-node" && $0.severity == .critical })
+        #expect(alerts.contains { $0.id == "unit-worker-01-restic-backup.service" && $0.severity == .critical })
+        #expect(alerts.contains { $0.id == "backup-worker-01" && $0.severity == .warning })
+    }
+
+    @Test("DeepLinkBuilder builds valid t3code links and rejects unsafe schemes or characters")
+    func deepLinkValidation() {
+        let valid = DeepLinkBuilder.t3ThreadURL(threadId: "thr_01fh_widget", hostId: "macbook-primary")
+        #expect(valid?.absoluteString == "t3code://thread/thr_01fh_widget?host=macbook-primary")
+        if let valid {
+            #expect(DeepLinkBuilder.isAllowedScheme(valid))
+        }
+
+        let invalidChars = DeepLinkBuilder.t3ThreadURL(threadId: "thr/../../evil")
+        #expect(invalidChars == nil)
+
+        let unsafeURL = URL(string: "javascript:alert(1)")!
+        #expect(!DeepLinkBuilder.isAllowedScheme(unsafeURL))
+    }
+
+    @Test("Quota reset countdown formats hours, minutes, and expired windows cleanly")
+    func quotaCountdownFormatting() {
+        let now = Date(timeIntervalSince1970: 1_766_300_000)
+        let q1 = QuotaAccount(
+            id: "q1",
+            provider: .claude,
+            accountLabel: "Claude Max A",
+            planName: "5h window",
+            windowLabel: "5h",
+            usedPercent: 72,
+            resetsAt: now.addingTimeInterval(5_400),
+            burnRatePerHour: 14,
+            activeLanes: 2
+        )
+        #expect(q1.resetCountdown(from: now) == "1h 30m")
+        #expect(q1.severity == .healthy)
+
+        let expired = QuotaAccount(
+            id: "q2",
+            provider: .codex,
+            accountLabel: "Codex",
+            planName: "24h",
+            windowLabel: "24h",
+            usedPercent: 95,
+            resetsAt: now.addingTimeInterval(-10),
+            burnRatePerHour: 10,
+            activeLanes: 1
+        )
+        #expect(expired.resetCountdown(from: now) == "Resetting now")
+        #expect(expired.severity == .critical)
+    }
+
+    @Test("Single-host JSON payload from fleethud-agent decodes cleanly")
+    func decodeAgentHostPayload() throws {
+        let json = """
+        {
+          "id": "worker-01",
+          "name": "worker-01",
+          "role": "Agent Runner",
+          "os": "Ubuntu 24.04",
+          "arch": "x86_64",
+          "reachability": "online",
+          "lastSeenAt": "2026-12-21T13:30:00Z",
+          "uptimeSeconds": 86400,
+          "cpuPercent": 42.5,
+          "loadAverage1m": 1.75,
+          "memoryUsedGB": 24.0,
+          "memoryTotalGB": 64.0,
+          "swapUsedGB": 0.5,
+          "swapTotalGB": 16.0,
+          "diskUsedGB": 250.0,
+          "diskTotalGB": 1000.0,
+          "failedUnits": [],
+          "backup": {
+            "state": "fresh",
+            "lastSuccessAt": "2026-12-21T12:00:00Z",
+            "target": "restic-s3"
+          },
+          "activeLaneCount": 3,
+          "cpuHistory": [30, 35, 42.5]
+        }
+        """
+        let host = try HTTPJSONTelemetryProvider.makeDecoder().decode(HostTelemetry.self, from: Data(json.utf8))
+        #expect(host.id == "worker-01")
+        #expect(Int(host.memoryPercent.rounded()) == 38)
+        #expect(host.formattedUptime == "1d 0h")
+    }
+
+    @Test("LocalMacTelemetryProvider reads real local host telemetry without throwing")
+    func localMacTelemetrySanity() async throws {
+        let provider = LocalMacTelemetryProvider()
+        let snapshot = try await provider.fetchSnapshot()
+
+        #expect(snapshot.hosts.count == 1)
+        let host = try #require(snapshot.hosts.first)
+        #expect(!host.name.isEmpty)
+        #expect(host.memoryTotalGB > 0)
+        #expect(host.diskTotalGB > 0)
+        #expect(host.cpuPercent >= 0 && host.cpuPercent <= 100)
+    }
+
+    @Test("FleetStore rejects invalid collector URLs without crashing")
+    @MainActor
+    func fleetStoreInvalidCollector() {
+        let store = FleetStore(initialSource: .demo(.healthy), tokenStore: InMemoryTokenStore())
+        store.connectCollector(urlString: "ftp://not-allowed.local")
+        #expect(store.lastErrorMessage != nil)
+        #expect(store.sourceMode == .demo(.healthy))
+
+        store.connectCollector(urlString: "https://")
+        #expect(store.lastErrorMessage != nil)
+
+        // Plain HTTP to non-loopback remote hosts must be rejected to protect Bearer tokens
+        store.connectCollector(urlString: "http://remote-host.example/v1/host")
+        #expect(store.lastErrorMessage != nil)
+        #expect(store.sourceMode == .demo(.healthy))
+    }
+
+    @Test("FleetStore persists and clears bearer tokens via TokenStore")
+    @MainActor
+    func fleetStoreTokenLifecycle() {
+        let memStore = InMemoryTokenStore()
+        let store = FleetStore(initialSource: .demo(.healthy), tokenStore: memStore)
+        #expect(!store.hasStoredToken)
+        #expect(store.currentBearerToken() == nil)
+
+        store.saveBearerToken("fh_live_test_token_123")
+        #expect(store.hasStoredToken)
+        #expect(store.currentBearerToken() == "fh_live_test_token_123")
+
+        store.clearBearerToken()
+        #expect(!store.hasStoredToken)
+        #expect(store.currentBearerToken() == nil)
+    }
+
+    @Test("Custom AlertRuleSet emits RAM, disk, and CPU alerts when thresholds are exceeded")
+    func customAlertRulesEvaluation() {
+        let now = Date(timeIntervalSince1970: 1_766_300_000)
+        let snapshot = MockFleetProvider.snapshot(for: .degradedOffline, now: now)
+        let alerts = snapshot.alerts(referenceDate: now, rules: .default)
+
+        #expect(alerts.contains { $0.id == "ram-crit-worker-01" && $0.severity == .critical })
+        #expect(alerts.contains { $0.id == "disk-crit-worker-01" && $0.severity == .critical })
+
+        // Lower CPU threshold triggers warning on worker-01 (74%)
+        var strictRules = AlertRuleSet.default
+        strictRules.cpuWarningPercent = 70
+        let strictAlerts = snapshot.alerts(referenceDate: now, rules: strictRules)
+        #expect(strictAlerts.contains { $0.id == "cpu-warn-worker-01" && $0.severity == .warning })
+    }
+}

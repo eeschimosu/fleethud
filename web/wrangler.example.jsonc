@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fleethud-web",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*", "!/api/openapi.json", "/console", "/mcp"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fleethud-db",
+      "database_id": "<YOUR_CLOUDFLARE_D1_DATABASE_ID>"
+    }
+  ],
+  "vars": {
+    "APP_URL": "https://fleethud.example.com",
+    "EMAIL_FROM": "noreply@fleethud.example.com",
+    "EMAIL_FROM_NAME": "FleetHUD"
+  },
+  "routes": [
+    {
+      "pattern": "fleethud.example.com",
+      "custom_domain": true
+    }
+  ]
+}

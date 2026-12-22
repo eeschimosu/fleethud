@@ -1,0 +1,17 @@
+/// <reference types="astro/client" />
+
+interface AppEnv {
+  DB: D1Database;
+  BETTER_AUTH_SECRET?: string;
+  MAIL_RELAY_URL?: string;
+  MAIL_RELAY_SECRET?: string;
+  EMAIL_FROM?: string;
+  EMAIL_FROM_NAME?: string;
+  APP_URL?: string;
+}
+
+type Runtime = import("@astrojs/cloudflare").Runtime<AppEnv>;
+
+declare namespace App {
+  interface Locals extends Runtime {}
+}

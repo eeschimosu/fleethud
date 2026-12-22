@@ -1,0 +1,40 @@
+# Security Policy
+
+## Supported Versions
+
+Security fixes are applied to the latest commit on `main`.
+
+| Component | Supported |
+|---|---|
+| `fleethud-agent` (`agent/`) | `main` (latest) |
+| `FleetHUDKit` & Apple apps (`apple/`) | `main` (latest) |
+| Web & Cloud Console (`web/`) | `main` (latest) |
+
+## Security Architecture Summary
+
+FleetHUD is engineered to observe developer machines safely without creating a remote control plane:
+
+- **Read-only Go collector (`fleethud-agent`):** Exposes only `GET /v1/health` and `GET /v1/host`, rejects non-GET methods with `HTTP 405`, requires no root privileges, runs zero shell mutations, and uses constant-time Bearer token verification (`FLEETHUD_AGENT_TOKEN`) when configured.
+- **Native Darwin collector (`LocalMacTelemetryProvider`):** Reads local macOS vitals via native `mach` / `sysctl` / `FileManager` APIs with zero subprocess shell invocations.
+- **Transport & Keychain hygiene:** Non-loopback collector endpoints require `https://` (`http://` is restricted to `127.0.0.1` / `localhost`). Redirect credential forwarding is blocked. Bearer tokens are stored in Apple Keychain (`Security.framework`) and hashed with SHA-256 in Cloudflare D1 — never persisted in `UserDefaults` or plaintext config files.
+- **Strict API & MCP isolation:** All `/api/fleet/*` routes and the private `get_fleet_snapshot` MCP tool enforce authenticated Better Auth session cookies or Keychain Bearer tokens (`HTTP 401` otherwise), tenant-scoped D1 queries, edge sliding-window rate limits, and 32 KiB request body caps.
+
+## Reporting a Vulnerability
+
+**Please do not report security vulnerabilities through public GitHub issues.**
+
+Instead, report them privately via **GitHub Security Advisories** ("Security" tab -> "Report a vulnerability" in this repository).
+
+Please include:
+- The affected component (`agent/`, `apple/`, or `web/`) and commit SHA
+- Clear reproduction steps or a minimal proof of concept
+- Potential impact and any suggested remediation
+
+### Response Targets
+- **Initial acknowledgment:** within 48 hours
+- **Triage & fix plan:** within 5 business days
+- **Coordinated disclosure:** once a fix is verified and released on `main`
+
+## Out of Scope
+- Synthetic demo data in `fleetFixtures.ts` and `MockFleetProvider` (all demo hostnames, thread IDs, and quota figures are fictional).
+- Localhost-only magic-link preview endpoints (strictly blocked with `HTTP 403` on non-localhost hosts in production).

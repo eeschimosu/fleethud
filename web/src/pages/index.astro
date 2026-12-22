@@ -1,0 +1,386 @@
+---
+import AgentInstallCard from "../components/AgentInstallCard";
+import FleetWorkbench from "../components/FleetWorkbench";
+import Meter from "../components/Meter";
+import NightRecorder from "../components/NightRecorder";
+import SchemaInspector from "../components/SchemaInspector";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import Base from "../layouts/Base.astro";
+import { siteUrl } from "../lib/site";
+
+export const prerender = true;
+
+const canonicalUrl = siteUrl("/");
+const installScriptUrl = siteUrl("/install.sh");
+const ogImageUrl = siteUrl("/og-image.png");
+
+const FAQ_ITEMS = [
+  {
+    q: "How does FleetHUD collect telemetry without SSH root access?",
+    a: "On your local Mac, FleetHUD reads native Darwin mach and sysctl APIs directly. On remote Linux or macOS nodes, the Go fleethud-agent exposes GET-only HTTP JSON endpoints over localhost or Tailscale with optional Bearer authentication and zero shell execution.",
+  },
+  {
+    q: "Does FleetHUD track multiple Claude, Codex, and Gemini accounts?",
+    a: "Yes. FleetHUD tracks 5-hour rolling windows and daily burst pools across multiple AI coding subscriptions simultaneously, showing remaining runway and live reset countdowns in the macOS menu bar and iOS Lock Screen widgets.",
+  },
+  {
+    q: "How are Cloud Sync tokens secured on Mac and iPhone?",
+    a: "Bearer tokens minted in the FleetHUD Cloud Console are hashed with SHA-256 in Cloudflare D1 and stored natively in Apple Keychain on macOS and iOS, never in UserDefaults or plaintext config files.",
+  },
+  {
+    q: "Can AI agents query FleetHUD telemetry programmatically?",
+    a: "Yes. FleetHUD publishes an OpenAPI 3.1 contract at /openapi.json, browser WebMCP tools on the live cockpit, and a Streamable HTTP MCP JSON-RPC 2.0 endpoint at POST /mcp with strict 401 auth on private tenant fleet snapshots.",
+  },
+];
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: "FleetHUD",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "macOS 15+, iOS 18+, Linux (Go Collector)",
+      url: canonicalUrl,
+      image: ogImageUrl,
+      description:
+        "Native Swift 6 macOS menu bar monitor, iOS app, WidgetKit companion, and read-only Go host telemetry agent for multi-machine AI coding fleets.",
+      offers: [
+        {
+          "@type": "Offer",
+          name: "Open Core",
+          price: "0",
+          priceCurrency: "USD",
+        },
+        {
+          "@type": "Offer",
+          name: "Fleet Pro (Native App License)",
+          price: "29",
+          priceCurrency: "USD",
+        },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ_ITEMS.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.a,
+        },
+      })),
+    },
+  ],
+};
+---
+
+<Base title="FleetHUD - Native macOS & iOS Monitor for AI Coding Fleets" canonical={canonicalUrl}>
+  <Fragment slot="head">
+    <meta
+      name="description"
+      content="Native macOS menu bar and iOS monitor for multi-machine Claude, Codex, and Gemini coding fleets: CPU, RAM, failed units, backup age, AI quota resets, and active agent lanes."
+    />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content="FleetHUD - Know before your agents stall" />
+    <meta
+      property="og:description"
+      content="Every machine, quota reset, and agent lane, live in your Mac menu bar and on your iPhone."
+    />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(JSON_LD)} />
+  </Fragment>
+
+  <header id="site-header" class="site-header">
+    <div class="wrap flex h-full items-center justify-between">
+      <a href="#top" class="flex shrink-0 items-center gap-2.5 text-[var(--ink-1)] no-underline">
+        <img src="/favicon.svg" alt="" width="30" height="30" class="rounded-[7px]" />
+        <span class="text-[1.375rem] font-extrabold tracking-[-0.04em]">FleetHUD</span>
+      </a>
+      <nav aria-label="Primary" class="flex items-center gap-2 sm:gap-6">
+        <a href="#night" class="nav-link max-md:!hidden">How it works</a>
+        <a href="#apple" class="nav-link max-md:!hidden">Mac and iPhone</a>
+        <a href="#agent" class="nav-link max-md:!hidden">Collector</a>
+        <a href="#pricing" class="nav-link max-md:!hidden">Pricing</a>
+        <ThemeToggle />
+        <a href="/console" class="btn btn-plain btn-sm">Console</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- The product itself is the hero: headline, one action, then the working instrument -->
+    <section class="pb-20 pt-9 sm:pb-28 sm:pt-12">
+      <div class="wrap">
+        <div class="text-center">
+          <h1 class="hero-title mx-auto max-w-[14ch]">Know before your agents stall</h1>
+          <p class="mx-auto mt-6 max-w-[54ch] text-balance">
+            Every machine, quota reset, and agent lane, live in your Mac menu bar and on your iPhone.
+          </p>
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
+            <a href="/console" class="btn btn-primary">Open Cloud Console</a>
+            <a href="#agent" class="text-link">Install the collector</a>
+          </div>
+        </div>
+
+        <div id="workbench" class="mt-10 sm:mt-12">
+          <FleetWorkbench client:load />
+        </div>
+      </div>
+    </section>
+
+    <NightRecorder client:load />
+
+    <!-- App icon, widgets, and the native craft that got lost in the dark redesign -->
+    <section id="apple" class="band">
+      <div class="wrap">
+        <div class="grid items-center gap-10 md:grid-cols-12 md:gap-14" data-reveal>
+          <div class="md:col-span-4">
+            <img
+              src="/app-icon.png"
+              alt="FleetHUD app icon: a cream dial plate with three rising meters in sage, terracotta, and sienna"
+              width="512"
+              height="512"
+              loading="lazy"
+              class="aspect-square w-[min(58vw,264px)] rounded-[22.4%] shadow-[var(--shadow)] md:w-full md:max-w-[300px]"
+            />
+          </div>
+          <div class="md:col-span-8">
+            <h2 class="heading max-w-[18ch]">A real Mac app, a real iPhone app</h2>
+            <p class="mt-5 max-w-[60ch]">
+              One Swift 6 package draws the menu bar popover, the iPhone app, the widgets, and the Live Activity. No Electron and no browser tab. The app opens in light, and dark or automatic is one tap away in Source.
+            </p>
+            <p class="mt-4 max-w-[60ch]">
+              The iPhone app is in TestFlight now. The public invite link is not open yet.
+            </p>
+          </div>
+        </div>
+
+        <!-- Widget shelf: the same views in both appearances -->
+        <div class="desk mt-14 px-4 py-10 sm:px-10 sm:py-14" data-reveal>
+          <div class="mx-auto grid max-w-[372px] grid-cols-2 items-stretch justify-center gap-4 lg:max-w-none lg:grid-cols-[172px_372px_172px] lg:gap-6">
+            {
+              (["light", "dark"] as const).map((theme) => (
+                <div
+                  data-theme={theme}
+                  class:list={[
+                    "widget flex min-h-[172px] flex-col justify-between",
+                    theme === "dark" && "lg:order-3",
+                  ]}
+                >
+                  <div>
+                    <p class="sm strong flex items-center gap-2">
+                      <span class="dot" style="background-color: var(--ok-fill);" />
+                      FleetHUD
+                    </p>
+                    <p class="mt-2 text-[1.75rem] font-extrabold leading-none tracking-[-0.03em]">
+                      4/4
+                    </p>
+                    <p class="sm mt-1 text-[var(--ink-3)]">online, 6 lanes</p>
+                  </div>
+                  <div>
+                    <p class="sm strong mb-1.5 flex justify-between">
+                      <span>Claude A</span>
+                      <span>64%</span>
+                    </p>
+                    <Meter percent={64} segments={10} />
+                  </div>
+                </div>
+              ))
+            }
+            <div class="widget col-span-2 grid grid-cols-2 gap-5 lg:order-2 lg:col-span-1">
+              <div class="sm space-y-2.5">
+                <p class="strong">Machines</p>
+                {
+                  [
+                    ["macbook", 34],
+                    ["worker-01", 68],
+                    ["ci-node", 49],
+                    ["linux-desk", 19],
+                  ].map(([name, cpu]) => (
+                    <p class="flex items-center justify-between gap-2">
+                      <span class="truncate font-semibold text-[var(--ink-2)]">{name}</span>
+                      <span class="strong">{cpu}%</span>
+                    </p>
+                  ))
+                }
+              </div>
+              <div class="sm flex flex-col justify-between gap-2.5">
+                {
+                  (
+                    [
+                      ["Claude A", 64],
+                      ["Claude B", 28],
+                      ["Codex Pro", 46],
+                    ] as const
+                  ).map(([name, used]) => (
+                    <div>
+                      <p class="strong mb-1.5 flex justify-between">
+                        <span>{name}</span>
+                        <span>{used}%</span>
+                      </p>
+                      <Meter percent={used} segments={10} />
+                    </div>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-12 grid gap-x-12 gap-y-8 md:grid-cols-3">
+          <div data-reveal>
+            <h3 class="strong">In the menu bar</h3>
+            <p class="mt-1.5">
+              A template glyph and a host count. Click for vitals, quotas, and every running lane.
+            </p>
+          </div>
+          <div data-reveal style="--i: 1;">
+            <h3 class="strong">On the Lock Screen</h3>
+            <p class="mt-1.5">
+              Check RAM pressure and the next quota reset without unlocking your phone.
+            </p>
+          </div>
+          <div data-reveal style="--i: 2;">
+            <h3 class="strong">Back into the thread</h3>
+            <p class="mt-1.5">
+              Each lane shows its pull request checks and opens the exact T3 Code thread.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="agent" class="band band-raised">
+      <div class="wrap">
+        <div class="grid items-start gap-12 lg:grid-cols-12">
+          <div class="min-w-0 lg:col-span-5" data-reveal>
+            <h2 class="heading">It can look, never touch</h2>
+            <p class="mt-5 max-w-[52ch]">
+              The collector is one small Go binary with two GET endpoints. It has no shell, needs no root, and refuses every other method. It reports CPU, RAM, swap, disk, failed units, and backup age.
+            </p>
+            <p class="mt-4 max-w-[52ch]">
+              When a machine stops answering, FleetHUD says its units are unverified. It never leaves an old green tick on screen.
+            </p>
+            <p class="mt-4 max-w-[52ch]">
+              Your agents can read the fleet too, through the <a class="text-link" href="/openapi.json">OpenAPI spec</a> or the <a class="text-link" href="/.well-known/mcp.json">MCP server</a>.
+            </p>
+          </div>
+          <div class="flex min-w-0 flex-col gap-5 lg:col-span-7" data-reveal style="--i: 1;">
+            <AgentInstallCard client:visible installUrl={installScriptUrl} />
+            <SchemaInspector client:visible />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="band">
+      <div class="wrap">
+        <h2 class="heading max-w-[20ch]" data-reveal>Free on your own Macs, $29 once for the fleet</h2>
+        <div class="mt-12 grid gap-6 md:grid-cols-2">
+          <div class="flex flex-col justify-between rounded-[22px] border border-[var(--hairline)] p-7" data-reveal>
+            <div>
+              <h3 class="strong">Open Core</h3>
+              <p class="mt-2 text-[3rem] font-extrabold leading-none tracking-[-0.045em] text-[var(--ink-1)]">$0</p>
+              <ul class="mt-6 space-y-2.5">
+                <li>Live telemetry from the Mac you are on</li>
+                <li>Read-only collector for macOS and Linux</li>
+                <li>Your own RAM, disk, and quota alert limits</li>
+              </ul>
+            </div>
+            <a href="#agent" class="btn btn-plain mt-8 w-full">See the collector</a>
+          </div>
+          <div class="face flex flex-col justify-between p-7" data-reveal style="--i: 1;">
+            <div>
+              <h3 class="strong">Fleet Pro and Cloud Sync</h3>
+              <p class="mt-2 flex items-baseline gap-3">
+                <span class="text-[3rem] font-extrabold leading-none tracking-[-0.045em] text-[var(--ink-1)]">$29</span>
+                <span class="text-[var(--ink-3)]">one time</span>
+              </p>
+              <ul class="mt-6 space-y-2.5">
+                <li>iPhone app, widgets, and Live Activity</li>
+                <li>Unlimited machines and AI accounts</li>
+                <li>Hosts, alert rules, and Keychain tokens synced across devices</li>
+              </ul>
+            </div>
+            <a href="/console" class="btn btn-primary mt-8 w-full">Create your account</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matches the FAQPage JSON-LD word for word -->
+    <section id="faq" class="band band-raised">
+      <div class="wrap grid gap-10 lg:grid-cols-12">
+        <h2 class="heading lg:col-span-4">Technical questions</h2>
+        <div class="border-t border-[var(--hairline)] lg:col-span-8">
+          {
+            FAQ_ITEMS.map((item, idx) => (
+              <details class="group border-b border-[var(--hairline)]" open={idx === 0}>
+                <summary class="strong flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-5 py-4 [&::-webkit-details-marker]:hidden">
+                  {item.q}
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    class="shrink-0 text-[var(--accent-text)] transition-transform duration-200 group-open:rotate-45"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 2v12M2 8h12" />
+                  </svg>
+                </summary>
+                <p class="max-w-[66ch] pb-6">{item.a}</p>
+              </details>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="band !pb-0">
+      <div class="wrap">
+        <div class="flex flex-wrap items-center justify-between gap-6">
+          <h2 class="heading max-w-[18ch]">Close the laptop. Keep the fleet in sight.</h2>
+          <a href="/console" class="btn btn-primary">Open Cloud Console</a>
+        </div>
+        <div class="mt-16 overflow-hidden pb-6 sm:mt-20">
+          <span id="closing-wordmark" class="wordmark" aria-hidden="true">FleetHUD</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[var(--hairline)]">
+    <div class="wrap sm flex flex-col justify-between gap-3 py-6 md:flex-row md:items-center">
+      <span class="text-[var(--ink-3)]">Native telemetry for multi-machine AI coding fleets</span>
+      <nav aria-label="Footer" class="flex flex-wrap gap-x-6">
+        <a href="#pricing" class="nav-link">Pricing</a>
+        <a href="/console" class="nav-link">Cloud Console</a>
+        <a href="/openapi.json" class="nav-link">OpenAPI 3.1</a>
+        <a href="/.well-known/mcp.json" class="nav-link">MCP</a>
+        <a href="/llms.txt" class="nav-link">llms.txt</a>
+        <a href="/install.sh" class="nav-link">install.sh</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    import { fitText, watchReveals } from "../lib/scroll-engine";
+
+    const header = document.getElementById("site-header");
+    const updateHeader = () => header?.classList.toggle("is-scrolled", window.scrollY > 12);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+
+    watchReveals(document);
+
+    const wordmark = document.getElementById("closing-wordmark");
+    if (wordmark) fitText(wordmark);
+  </script>
+</Base>

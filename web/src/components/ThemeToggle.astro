@@ -1,0 +1,56 @@
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false">
+  <svg
+    class="icon-moon"
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"></path>
+  </svg>
+  <svg
+    class="icon-sun"
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path
+      d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"
+    ></path>
+  </svg>
+</button>
+
+<script>
+  import { applyTheme, currentTheme, THEME_KEY, type Theme } from "../lib/theme";
+
+  const button = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+  const sync = () => button?.setAttribute("aria-pressed", String(currentTheme() === "dark"));
+  const swap = (theme: Theme, persist: boolean) => {
+    applyTheme(theme, persist);
+    sync();
+  };
+
+  button?.addEventListener("click", () => {
+    const next: Theme = currentTheme() === "dark" ? "light" : "dark";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !("startViewTransition" in document)) swap(next, true);
+    else document.startViewTransition(() => swap(next, true));
+  });
+
+  // Keep the landing page and the console in step when both are open in different tabs.
+  window.addEventListener("storage", (event) => {
+    if (event.key === THEME_KEY) swap(event.newValue === "dark" ? "dark" : "light", false);
+  });
+
+  sync();
+</script>

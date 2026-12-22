@@ -1,0 +1,38 @@
+name: Feature request
+description: Propose an improvement to FleetHUD's native apps, Go collector, or agent APIs
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target surface
+      options:
+        - macOS Menu Bar App
+        - iOS App / WidgetKit / Live Activity
+        - Go Read-Only Agent (fleethud-agent)
+        - Cloud Console / OpenAPI / MCP
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or blind spot
+      description: What multi-machine or AI-fleet monitoring gap does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the ideal UX, metric, or API contract.
+    validations:
+      required: true
+  - type: checkboxes
+    id: readonly
+    attributes:
+      label: Read-only guardrail
+      options:
+        - label: This proposal preserves FleetHUD's read-only telemetry design (no remote shell execution or host mutation endpoints).
+          required: true

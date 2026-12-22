@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Xcode & Swift
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Go
+agent/bin/
+*.test
+coverage.out
+
+# Web / Node
+node_modules/
+web/dist/
+web/.astro/
+web/.wrangler/
+web/test-results/
+web/playwright-report/
+.env
+.env.*
+!.env.example
+
+# Misc
+*.log
+.tmp/

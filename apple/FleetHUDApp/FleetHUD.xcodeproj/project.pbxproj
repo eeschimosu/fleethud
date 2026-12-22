@@ -1,0 +1,533 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F10000010000000000000001 /* FleetHUDiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000010000000000000001 /* FleetHUDiOSApp.swift */; };
+		F10000020000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000050000000000000001 /* Assets.xcassets */; };
+		F10000030000000000000001 /* FleetHUDKit in Frameworks */ = {isa = PBXBuildFile; productRef = F80000010000000000000001 /* FleetHUDKit */; };
+		F10000040000000000000001 /* FleetHUD-Widget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F20000080000000000000001 /* FleetHUD-Widget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F10000050000000000000001 /* FleetHUDWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000030000000000000001 /* FleetHUDWidget.swift */; };
+		F10000060000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000050000000000000001 /* Assets.xcassets */; };
+		F10000070000000000000001 /* FleetHUDKit in Frameworks */ = {isa = PBXBuildFile; productRef = F80000020000000000000001 /* FleetHUDKit */; };
+		F10000080000000000000001 /* FleetHUDMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000020000000000000001 /* FleetHUDMacApp.swift */; };
+		F10000090000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000050000000000000001 /* Assets.xcassets */; };
+		F100000A0000000000000001 /* FleetHUDKit in Frameworks */ = {isa = PBXBuildFile; productRef = F80000030000000000000001 /* FleetHUDKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F90000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F00000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F50000020000000000000001;
+			remoteInfo = "FleetHUD-Widget";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F40000040000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F10000040000000000000001 /* FleetHUD-Widget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F20000010000000000000001 /* FleetHUDiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetHUDiOSApp.swift; sourceTree = "<group>"; };
+		F20000020000000000000001 /* FleetHUDMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetHUDMacApp.swift; sourceTree = "<group>"; };
+		F20000030000000000000001 /* FleetHUDWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetHUDWidget.swift; sourceTree = "<group>"; };
+		F20000040000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000050000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F20000060000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000070000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000080000000000000001 /* FleetHUD-Widget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "FleetHUD-Widget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000090000000000000001 /* FleetHUD.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FleetHUD.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F200000A0000000000000001 /* FleetHUDMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FleetHUDMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F40000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000030000000000000001 /* FleetHUDKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F40000060000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000070000000000000001 /* FleetHUDKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F40000090000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F100000A0000000000000001 /* FleetHUDKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F30000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				F30000020000000000000001 /* iOS */,
+				F30000030000000000000001 /* macOS */,
+				F30000040000000000000001 /* Widget */,
+				F30000050000000000000001 /* Shared */,
+				F30000060000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F30000020000000000000001 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				F20000010000000000000001 /* FleetHUDiOSApp.swift */,
+				F20000040000000000000001 /* Info.plist */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		F30000030000000000000001 /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				F20000020000000000000001 /* FleetHUDMacApp.swift */,
+				F20000060000000000000001 /* Info.plist */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
+		F30000040000000000000001 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				F20000030000000000000001 /* FleetHUDWidget.swift */,
+				F20000070000000000000001 /* Info.plist */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		F30000050000000000000001 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				F20000050000000000000001 /* Assets.xcassets */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		F30000060000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F20000090000000000000001 /* FleetHUD.app */,
+				F20000080000000000000001 /* FleetHUD-Widget.appex */,
+				F200000A0000000000000001 /* FleetHUDMac.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F50000010000000000000001 /* FleetHUD-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F60000020000000000000001 /* Build configuration list for PBXNativeTarget "FleetHUD-iOS" */;
+			buildPhases = (
+				F40000010000000000000001 /* Sources */,
+				F40000020000000000000001 /* Frameworks */,
+				F40000030000000000000001 /* Resources */,
+				F40000040000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F90000020000000000000001 /* PBXTargetDependency */,
+			);
+			name = "FleetHUD-iOS";
+			packageProductDependencies = (
+				F80000010000000000000001 /* FleetHUDKit */,
+			);
+			productName = FleetHUD;
+			productReference = F20000090000000000000001 /* FleetHUD.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F50000020000000000000001 /* FleetHUD-Widget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F60000030000000000000001 /* Build configuration list for PBXNativeTarget "FleetHUD-Widget" */;
+			buildPhases = (
+				F40000050000000000000001 /* Sources */,
+				F40000060000000000000001 /* Frameworks */,
+				F40000070000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "FleetHUD-Widget";
+			packageProductDependencies = (
+				F80000020000000000000001 /* FleetHUDKit */,
+			);
+			productName = "FleetHUD-Widget";
+			productReference = F20000080000000000000001 /* FleetHUD-Widget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F50000030000000000000001 /* FleetHUD-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F60000040000000000000001 /* Build configuration list for PBXNativeTarget "FleetHUD-macOS" */;
+			buildPhases = (
+				F40000080000000000000001 /* Sources */,
+				F40000090000000000000001 /* Frameworks */,
+				F400000A0000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "FleetHUD-macOS";
+			packageProductDependencies = (
+				F80000030000000000000001 /* FleetHUDKit */,
+			);
+			productName = FleetHUDMac;
+			productReference = F200000A0000000000000001 /* FleetHUDMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = F60000010000000000000001 /* Build configuration list for PBXProject "FleetHUD" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F30000010000000000000001;
+			packageReferences = (
+				F70000010000000000000001 /* XCLocalSwiftPackageReference "../FleetHUDKit" */,
+			);
+			productRefGroup = F30000060000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F50000010000000000000001 /* FleetHUD-iOS */,
+				F50000020000000000000001 /* FleetHUD-Widget */,
+				F50000030000000000000001 /* FleetHUD-macOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F40000030000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000020000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F40000070000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000060000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F400000A0000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000090000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F40000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000010000000000000001 /* FleetHUDiOSApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F40000050000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000050000000000000001 /* FleetHUDWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F40000080000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000080000000000000001 /* FleetHUDMacApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F90000020000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F50000020000000000000001 /* FleetHUD-Widget */;
+			targetProxy = F90000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F61000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F61000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		F61000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fleethud.app;
+				PRODUCT_NAME = FleetHUD;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F61000040000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fleethud.app;
+				PRODUCT_NAME = FleetHUD;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F61000050000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fleethud.app.widget;
+				PRODUCT_NAME = "FleetHUD-Widget";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F61000060000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fleethud.app.widget;
+				PRODUCT_NAME = "FleetHUD-Widget";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F61000070000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fleethud.macos;
+				PRODUCT_NAME = FleetHUDMac;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Debug;
+		};
+		F61000080000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fleethud.macos;
+				PRODUCT_NAME = FleetHUDMac;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F60000010000000000000001 /* Build configuration list for PBXProject "FleetHUD" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F61000010000000000000001 /* Debug */,
+				F61000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F60000020000000000000001 /* Build configuration list for PBXNativeTarget "FleetHUD-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F61000030000000000000001 /* Debug */,
+				F61000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F60000030000000000000001 /* Build configuration list for PBXNativeTarget "FleetHUD-Widget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F61000050000000000000001 /* Debug */,
+				F61000060000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F60000040000000000000001 /* Build configuration list for PBXNativeTarget "FleetHUD-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F61000070000000000000001 /* Debug */,
+				F61000080000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F70000010000000000000001 /* XCLocalSwiftPackageReference "../FleetHUDKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../FleetHUDKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F80000010000000000000001 /* FleetHUDKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F70000010000000000000001 /* XCLocalSwiftPackageReference "../FleetHUDKit" */;
+			productName = FleetHUDKit;
+		};
+		F80000020000000000000001 /* FleetHUDKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F70000010000000000000001 /* XCLocalSwiftPackageReference "../FleetHUDKit" */;
+			productName = FleetHUDKit;
+		};
+		F80000030000000000000001 /* FleetHUDKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F70000010000000000000001 /* XCLocalSwiftPackageReference "../FleetHUDKit" */;
+			productName = FleetHUDKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = F00000010000000000000001 /* Project object */;
+}

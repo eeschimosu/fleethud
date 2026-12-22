@@ -1,0 +1,38 @@
+{
+  "name": "fleethud-web",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4321",
+    "build": "astro check && astro build",
+    "preview": "wrangler dev --port 8787 --local",
+    "lint": "oxlint src",
+    "fmt": "oxfmt --write src",
+    "fmt:check": "oxfmt --check src",
+    "check": "oxlint src && astro check",
+    "db:migrate:local": "wrangler d1 execute fleethud-db --local -y --file=./drizzle/0001_init.sql",
+    "db:migrate:remote": "wrangler d1 execute fleethud-db --remote -y --file=./drizzle/0001_init.sql",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^12.6.12",
+    "@astrojs/react": "^4.2.4",
+    "@better-auth/passkey": "^1.6.0",
+    "@tailwindcss/vite": "^4.1.4",
+    "astro": "^5.7.10",
+    "better-auth": "^1.6.0",
+    "drizzle-orm": "^0.44.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@cloudflare/workers-types": "^4.20250401.0",
+    "@playwright/test": "^1.52.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "typescript": "^5.8.3"
+  }
+}
