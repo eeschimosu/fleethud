@@ -64,6 +64,16 @@ const JSON_LD = {
       ],
     },
     {
+      "@type": "VideoObject",
+      name: "FleetHUD in 15 seconds",
+      description:
+        "A demo fleet in the Mac menu bar: live readings, a machine that stops answering, failed services by name, and an AI quota close to its limit.",
+      thumbnailUrl: siteUrl("/samples/demo.webp"),
+      contentUrl: siteUrl("/samples/demo.mp4"),
+      uploadDate: "2026-12-24T00:00:00Z",
+      duration: "PT15S",
+    },
+    {
       "@type": "FAQPage",
       mainEntity: FAQ_ITEMS.map((item) => ({
         "@type": "Question",
@@ -138,12 +148,39 @@ const JSON_LD = {
           <div class="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
             <a href="/console" class="btn btn-primary">Open Cloud Console</a>
             <a href="#agent" class="text-link">Install the collector</a>
+            <a href="#demo" class="text-link">Watch the demo</a>
           </div>
         </div>
 
         <div id="workbench" class="mt-10 sm:mt-12">
           <FleetWorkbench client:load />
         </div>
+      </div>
+    </section>
+
+    <section id="demo" class="band">
+      <div class="wrap">
+        <h2 class="heading">See it in fifteen seconds</h2>
+        <figure class="mt-10">
+          <!-- /api/samples answers byte ranges, which Safari needs before it plays a video -->
+          <video
+            class="demo-video"
+            controls
+            playsinline
+            preload="none"
+            poster="/samples/demo.webp"
+            width="1920"
+            height="1080"
+            aria-label="FleetHUD demo: live readings from four machines, one stops answering, failed services are named, and a Claude quota nears its limit"
+          >
+            <source src="/api/samples/demo.mp4" type="video/mp4" />
+            <source src="/samples/demo.mp4" type="video/mp4" />
+            <a href="/samples/demo.mp4">Download the demo video</a>
+          </video>
+          <figcaption class="sm mt-3 text-[var(--ink-3)]">
+            The demo fleet from the top of this page, with simulated data. There is quiet sound and no speech.
+          </figcaption>
+        </figure>
       </div>
     </section>
 

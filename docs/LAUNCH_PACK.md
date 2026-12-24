@@ -216,15 +216,19 @@ Hold until there is a signed app to download. Current rules were not found, so a
 
 **Gallery, in order**
 
-| | Picture | File |
-|---|---|---|
-| 1 | The menu bar popover on a laptop | [`hero-light.webp`](../web/public/studio/hero-light.webp) |
-| 2 | The playground with one machine down | [`playground-01-offline.webp`](screenshots/playground-01-offline.webp) |
-| 3 | The iPhone quota screen | [`ios-6.9-02-quota-burn.png`](screenshots/ios-6.9-02-quota-burn.png) |
-| 4 | The setup steps | [`playground-02-setup.webp`](screenshots/playground-02-setup.webp) |
-| 5 | Dark mode | [`hero-dark.webp`](../web/public/studio/hero-dark.webp) |
+Five slides, 1270x760 WebP, in [`launch-gallery/`](launch-gallery). Show HN has no gallery, so there they are only for the README or a reply that asks for a picture.
 
-Pictures of the demo fleet need the word "demo" in the caption. In 1 and 5 the desk and laptop are a generated image, and the interface on the display is a screenshot of the demo on the site. Say so if asked, and never call them photographs of the Mac app. The link preview is [`og-image.webp`](../assets/brand/og-image.webp), 1200x630, with a PNG copy.
+| | Slide | File |
+|---|---|---|
+| 1 | Know before your agents stall | [`01-know-before-your-agents-stall.webp`](launch-gallery/01-know-before-your-agents-stall.webp) |
+| 2 | A machine goes quiet. You see it | [`02-a-machine-goes-quiet.webp`](launch-gallery/02-a-machine-goes-quiet.webp) |
+| 3 | One account is nearly empty. Another is not (dark mode) | [`03-see-the-reset-coming.webp`](launch-gallery/03-see-the-reset-coming.webp) |
+| 4 | It can look, never touch | [`04-it-can-look-never-touch.webp`](launch-gallery/04-it-can-look-never-touch.webp) |
+| 5 | Break a pretend fleet first | [`05-break-a-pretend-fleet.webp`](launch-gallery/05-break-a-pretend-fleet.webp) |
+
+**Video:** [`demo.mp4`](../web/public/samples/demo.mp4), 15 seconds, 1920x1080, H.264 with AAC sound, under 5 MB. Its poster is [`demo.webp`](../web/public/samples/demo.webp). It works muted, because every point is also on screen. It is on the site at `/#demo`.
+
+`web/scripts/render-launch-media.mjs` rebuilds all of it from the running site. Pictures of the demo fleet need the word "demo" or "simulation" in the picture or its caption. The interface in the slides and the video is a capture of the demo on the site. The laptop in slide 1 and the video, and the shelf in slide 4, are generated images. Say so if asked, and never call them photographs of the Mac app. The link preview is [`og-image.webp`](../assets/brand/og-image.webp), 1200x630, with a PNG copy.
 
 ## 9. Launch day
 

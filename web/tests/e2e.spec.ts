@@ -155,6 +155,43 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
     }
   });
 
+  test("demo video waits for a click, shows its poster, and answers byte ranges", async ({ page }) => {
+    const requested: string[] = [];
+    page.on("request", (req) => requested.push(new URL(req.url()).pathname));
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const video = page.locator("#demo video");
+    await video.scrollIntoViewIfNeeded();
+    await expect(video).toBeVisible();
+    await expect(video).toHaveJSProperty("controls", true);
+    await expect(video).toHaveJSProperty("autoplay", false);
+    const box = (await video.boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
+    expect(requested).toContain("/samples/demo.webp");
+    expect(requested.filter((p) => p.endsWith(".mp4"))).toEqual([]);
+
+    const src = (await video.locator("source").first().getAttribute("src"))!;
+    const whole = await page.request.get("/samples/demo.mp4");
+    expect(whole.status()).toBe(200);
+    const file = await whole.body();
+
+    // What Safari sends first
+    const probe = await page.request.get(src, { headers: { Range: "bytes=0-1" } });
+    expect(probe.status()).toBe(206);
+    expect(probe.headers()["content-type"]).toBe("video/mp4");
+    expect(probe.headers()["content-range"]).toBe(`bytes 0-1/${file.length}`);
+    expect((await probe.body()).length).toBe(2);
+
+    const tail = await page.request.get(src, { headers: { Range: "bytes=-1000" } });
+    expect(tail.status()).toBe(206);
+    expect((await tail.body()).equals(file.subarray(-1000))).toBe(true);
+    const all = await page.request.get(src);
+    expect(all.status()).toBe(200);
+    expect((await all.body()).equals(file)).toBe(true);
+    const past = await page.request.get(src, { headers: { Range: `bytes=${file.length}-` } });
+    expect(past.status()).toBe(416);
+  });
+
   test("WebMCP registers inspect_demo_cluster and simulate_host_alert when navigator.modelContext exists", async ({
     page,
   }) => {

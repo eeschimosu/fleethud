@@ -774,6 +774,23 @@ pre.code {
   display: block;
 }
 
+/* ---------- Demo video ---------- */
+.demo-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 26px;
+  background-color: var(--surface-3);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 639px) {
+  .demo-video {
+    border-radius: 16px;
+  }
+}
+
 /* ---------- Widgets ---------- */
 .widget {
   border-radius: 26px;

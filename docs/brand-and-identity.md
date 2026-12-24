@@ -41,5 +41,6 @@ All generated assets live under `assets/brand/` and are mirrored into the Xcode 
 - **Web Favicon (`favicon.svg`, `favicon.png`)**: Matching simplified mark legible at 16x16.
 - **Studio hero (`web/public/studio/hero-light.webp`, `hero-dark.webp`, `1920x1080`)**: One laptop on one desk, in daylight and in the evening. The site shows the one that fits the theme, the README the one that fits the reader's system.
 - **Open Graph Card (`og-image.webp`, `1200x630`, with a PNG copy)**: The same desk in daylight, with the wordmark and the headline of the site.
+- **Demo video and launch slides (`web/public/samples/`, `docs/launch-gallery/`)**: 15 seconds at 1920x1080 with quiet synthesized sound, and five 1270x760 slides. `web/scripts/render-launch-media.mjs` rebuilds them from the running site.
 
-The desks in `assets/brand/studio/` were generated with Gemini and have an empty display. `web/scripts/render-studio.mjs` puts a screenshot of the running demo on it, so the interface and its text are never generated. Run the script again after the demo widget changes.
+The desks and the shelf in `assets/brand/studio/` were generated with Gemini, and every display is empty. `web/scripts/render-studio.mjs` puts a screenshot of the running demo on it, so the interface and its text are never generated. Run the script again after the demo widget changes.

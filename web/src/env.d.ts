@@ -2,6 +2,7 @@
 
 interface AppEnv {
   DB: D1Database;
+  ASSETS: Fetcher;
   BETTER_AUTH_SECRET?: string;
   ALLOW_MAGIC_PREVIEW?: string;
   EXTRA_TRUSTED_ORIGINS?: string;

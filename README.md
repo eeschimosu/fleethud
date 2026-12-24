@@ -12,7 +12,7 @@
   <img src="web/public/studio/hero-light.webp" alt="FleetHUD open under the menu bar of a laptop: four demo machines online, with CPU, RAM, swap, disk and three agent lanes" width="1920">
 </picture>
 
-<sub>Demo fleet, in a generated studio scene.</sub>
+<sub>Demo fleet, in a generated studio scene. [Watch the 15-second demo](web/public/samples/demo.mp4), with sound.</sub>
 
 Running parallel Claude Code, Codex, or Gemini sessions across a MacBook, a Linux worker box, and a CI runner creates three recurring blind spots: silent RAM/swap/disk pressure, uneven AI subscription quota cliffs, and failed `systemd`/`launchd` units you only discover 40 minutes after a run stalls.
 
