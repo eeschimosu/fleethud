@@ -7,6 +7,7 @@ export const GET: APIRoute = () => {
   const urls = [
     { loc: siteUrl("/"), priority: "1.0" },
     { loc: siteUrl("/privacy"), priority: "0.6" },
+    { loc: siteUrl("/terms"), priority: "0.5" },
     { loc: siteUrl("/llms.txt"), priority: "0.8" },
     { loc: siteUrl("/openapi.json"), priority: "0.7" },
     { loc: siteUrl("/.well-known/mcp.json"), priority: "0.7" },

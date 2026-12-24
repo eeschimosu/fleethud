@@ -40,7 +40,7 @@ export default function SchemaInspector() {
     <div className="face p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="strong">What it answers</h3>
-        <div role="tablist" aria-label="Collector endpoint" className="segmented">
+        <div role="tablist" aria-label="Collector endpoint" className="segmented segmented-tight">
           {ENDPOINTS.map((key) => (
             <button
               key={key}

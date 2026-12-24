@@ -131,7 +131,26 @@ const JSON_LD = {
         <a href="#agent" class="nav-link max-md:!hidden">Collector</a>
         <a href="#pricing" class="nav-link max-md:!hidden">Pricing</a>
         <ThemeToggle />
-        <a href="/console" class="btn btn-plain btn-sm">Console</a>
+        <a href="/console" class="btn btn-plain btn-sm max-[399px]:!hidden">Console</a>
+        <details id="section-menu" class="section-menu md:hidden">
+          <summary aria-label="Menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path class="icon-open" d="M4 7h16M4 12h16M4 17h16"></path>
+              <path class="icon-close" d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </summary>
+          <div class="section-menu-panel">
+            <div class="wrap">
+              <a href="#playground">Playground</a>
+              <a href="#night">How it works</a>
+              <a href="#apple">Mac and iPhone</a>
+              <a href="#agent">Collector</a>
+              <a href="#pricing">Pricing</a>
+              <a href="#faq">Questions</a>
+              <a href="/console">Cloud Console</a>
+            </div>
+          </div>
+        </details>
       </nav>
     </div>
   </header>
@@ -451,6 +470,7 @@ const JSON_LD = {
         <a href="#pricing" class="nav-link">Pricing</a>
         <a href="/console" class="nav-link">Cloud Console</a>
         <a href="/privacy" class="nav-link">Privacy</a>
+        <a href="/terms" class="nav-link">Terms</a>
         <a href="/openapi.json" class="nav-link">OpenAPI 3.1</a>
         <a href="/.well-known/mcp.json" class="nav-link">MCP</a>
         <a href="/llms.txt" class="nav-link">llms.txt</a>
@@ -466,6 +486,19 @@ const JSON_LD = {
     const updateHeader = () => header?.classList.toggle("is-scrolled", window.scrollY > 12);
     updateHeader();
     window.addEventListener("scroll", updateHeader, { passive: true });
+
+    const menu = document.getElementById("section-menu") as HTMLDetailsElement | null;
+    menu?.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) menu.open = false;
+    });
+    document.addEventListener("click", (event) => {
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu?.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
 
     watchReveals(document);
 

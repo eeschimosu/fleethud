@@ -17,6 +17,7 @@ FleetHUD monitors Mac, Linux, and CI nodes in one glanceable instrument: CPU, RA
 - [Source Code (MIT)](https://github.com/eeschimosu/fleethud): Apps, collector, site, Homebrew formula, Nix flake and SSH installer.
 - [FleetHUD Cloud Sync Console](${siteUrl("/console")}): Better Auth + Passkey + Magic Link workspace backed by Cloudflare D1 for syncing hosts, alert rules, and SHA-256 Apple Keychain Bearer tokens.
 - [Privacy Policy](${siteUrl("/privacy")}): Zero third-party tracking, local-first Darwin and Go telemetry, and minimal opt-in Cloud Console retention.
+- [Terms of Use](${siteUrl("/terms")}): MIT License for the software, plus the rules for the optional hosted Cloud Console.
 - [OpenAPI 3.1 Specification](${siteUrl("/openapi.json")}): Machine-readable API contract (also mirrored at \`${siteUrl("/api/openapi.json")}\`).
 - [MCP Discovery Manifest](${siteUrl("/.well-known/mcp.json")}): Streamable HTTP MCP server capabilities and tool registry.
 - [Streamable HTTP MCP Endpoint](${siteUrl("/mcp")}): JSON-RPC 2.0 endpoint (\`initialize\`, \`ping\`, \`tools/list\`, \`tools/call\`).

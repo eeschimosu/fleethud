@@ -30,7 +30,7 @@ const canonicalUrl = siteUrl("/privacy");
         <span class="text-[1.375rem] font-extrabold tracking-[-0.04em]">FleetHUD</span>
       </a>
       <nav aria-label="Privacy navigation" class="flex items-center gap-3 sm:gap-6">
-        <a href="/" class="nav-link">Overview</a>
+        <a href="/" class="nav-link max-[399px]:!hidden">Overview</a>
         <a href="/console" class="nav-link">Console</a>
         <ThemeToggle />
       </nav>
@@ -120,10 +120,8 @@ const canonicalUrl = siteUrl("/privacy");
           <h2 class="strong text-[1.25rem]">3. Infrastructure &amp; Web Fonts</h2>
           <p class="mt-2.5">
             We do not sell, rent, or share your data with advertisers or data brokers. The hosted
-            web application runs on Cloudflare Workers and Cloudflare D1. Web pages load Plus
-            Jakarta Sans and JetBrains Mono stylesheets from Google Fonts (<code class="code">fonts.googleapis.com</code>),
-            which receives standard HTTP request metadata (including IP address) from your browser.
-            The native macOS and iOS apps do not contact Google Fonts.
+            web application runs on Cloudflare Workers and Cloudflare D1. The site serves its own copies
+            of Plus Jakarta Sans and JetBrains Mono, so your browser contacts no font service.
           </p>
         </div>
 
@@ -168,6 +166,7 @@ const canonicalUrl = siteUrl("/privacy");
         <a href="/" class="nav-link">Overview</a>
         <a href="/console" class="nav-link">Cloud Console</a>
         <a href="/privacy" class="nav-link">Privacy</a>
+        <a href="/terms" class="nav-link">Terms</a>
         <a href="/openapi.json" class="nav-link">OpenAPI 3.1</a>
         <a href="/.well-known/mcp.json" class="nav-link">MCP</a>
       </nav>

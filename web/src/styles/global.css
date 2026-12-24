@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -227,6 +228,59 @@ pre.code {
   }
 }
 
+/* ---------- Section menu on phones ---------- */
+.section-menu > summary {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ink-1);
+  cursor: pointer;
+  list-style: none;
+}
+
+.section-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.section-menu > summary:hover {
+  background-color: var(--surface-3);
+}
+
+.section-menu .icon-close,
+.section-menu[open] .icon-open {
+  display: none;
+}
+
+.section-menu[open] .icon-close {
+  display: block;
+}
+
+.section-menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  border-block: 1px solid var(--hairline);
+  background-color: var(--ground);
+  box-shadow: var(--shadow);
+}
+
+.section-menu-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 600;
+  color: var(--ink-1);
+  text-decoration: none;
+}
+
+.section-menu-panel a:last-child {
+  border-bottom: 0;
+}
+
 /* ---------- Controls ---------- */
 .btn {
   display: inline-flex;
@@ -346,6 +400,18 @@ pre.code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Three labels in one row need every pixel of a 320px phone. */
+@media (max-width: 419px) {
+  .segmented-tight {
+    display: flex;
+    width: 100%;
+  }
+
+  .segmented-tight > button {
+    padding-inline: 4px;
+  }
 }
 
 .segmented > :hover {

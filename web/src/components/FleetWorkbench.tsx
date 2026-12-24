@@ -252,7 +252,7 @@ export default function FleetWorkbench() {
         <div
           role="tablist"
           aria-label="Fleet scenario"
-          className="segmented max-sm:w-full"
+          className="segmented segmented-tight max-sm:w-full"
           style={{ boxShadow: "inset 0 0 0 1px var(--hairline)" }}
         >
           {SCENARIO_ORDER.map((key) => (
