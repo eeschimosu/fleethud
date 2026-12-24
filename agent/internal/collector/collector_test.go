@@ -52,6 +52,12 @@ func TestCollectorReadOnlyAndAuth(t *testing.T) {
 	if host.ID != "worker-01" || host.Role != "Agent Runner" {
 		t.Fatalf("unexpected host identity: %+v", host)
 	}
+	if host.UnitsState == "" {
+		t.Fatalf("expected non-empty unitsState")
+	}
+	if host.LastSeenAt.Nanosecond() != 0 {
+		t.Fatalf("expected whole-second timestamp for iOS 18 compatibility, got %v", host.LastSeenAt)
+	}
 	if host.DiskTotalGB <= 0 {
 		t.Fatalf("expected positive diskTotalGB, got %f", host.DiskTotalGB)
 	}
@@ -95,5 +101,18 @@ func TestBackupStatusClassification(t *testing.T) {
 	sample = c.Sample(now)
 	if sample.Backup.State != "stale" {
 		t.Fatalf("expected stale backup, got %s", sample.Backup.State)
+	}
+
+	// Future timestamp (>5m ahead) must classify as unknown, not fresh
+	futureTime := now.Add(2 * time.Hour)
+	data, _ = json.Marshal(map[string]any{
+		"target":        "restic-s3",
+		"lastSuccessAt": futureTime.Format(time.RFC3339),
+	})
+	_ = os.WriteFile(statusPath, data, 0o600)
+
+	sample = c.Sample(now)
+	if sample.Backup.State != "unknown" {
+		t.Fatalf("expected unknown backup for future timestamp, got %s", sample.Backup.State)
 	}
 }

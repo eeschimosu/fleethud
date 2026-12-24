@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { FLEET_SCENARIOS, type DemoHost, type ScenarioKey } from "../data/fleetFixtures";
-import { onFrame } from "../lib/scroll-engine";
 import Meter, { MenuBarGlyph, meterFill, meterText } from "./Meter";
 
 interface WebModelContextTool {
@@ -64,53 +63,76 @@ function Sparkline({ points, color }: { points: number[]; color: string }) {
   );
 }
 
+const SCENARIO_ORDER: readonly ScenarioKey[] = ["healthy", "quota", "offline"];
+
 const INITIAL_RESET_SECONDS: Record<ScenarioKey, number> = {
   healthy: 1 * 3600 + 42 * 60 + 18,
   quota: 1 * 3600 + 23 * 60 + 5,
   offline: 55 * 60 + 14,
 };
 
+function handleRovingTabs<T extends string>(
+  e: React.KeyboardEvent<HTMLButtonElement>,
+  items: readonly T[],
+  current: T,
+  onSelect: (next: T) => void,
+) {
+  const idx = items.indexOf(current);
+  if (idx === -1) return;
+  let nextIdx: number | null = null;
+  if (e.key === "ArrowRight") nextIdx = (idx + 1) % items.length;
+  else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + items.length) % items.length;
+  else if (e.key === "Home") nextIdx = 0;
+  else if (e.key === "End") nextIdx = items.length - 1;
+  if (nextIdx === null) return;
+
+  e.preventDefault();
+  const next = items[nextIdx];
+  onSelect(next);
+  const tablist = e.currentTarget.closest('[role="tablist"]');
+  const buttons = tablist?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+  buttons?.[nextIdx]?.focus();
+}
+
 export default function FleetWorkbench() {
   const [scenarioKey, setScenarioKey] = useState<ScenarioKey>("healthy");
   const [selectedHostId, setSelectedHostId] = useState<string>("macbook-m4");
-  const [lastDeepLink, setLastDeepLink] = useState<string | null>(null);
+  const [selectedLaneLink, setSelectedLaneLink] = useState<{ id: string; url: string } | null>(
+    null,
+  );
   const [isStreaming, setIsStreaming] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [tick, setTick] = useState(0);
 
   const scenarioRef = useRef<ScenarioKey>(scenarioKey);
   scenarioRef.current = scenarioKey;
-  const streamingRef = useRef(isStreaming);
-  streamingRef.current = isStreaming;
   const countdownRef = useRef<HTMLSpanElement>(null);
-  const baseSecondsRef = useRef(INITIAL_RESET_SECONDS.healthy);
-  const startTimeRef = useRef<number>(0);
+  const remainingRef = useRef<number>(INITIAL_RESET_SECONDS.healthy);
 
-  // Drive live 1Hz quota reset countdown on the single shared rAF loop (zero React re-renders!)
   useEffect(() => {
-    baseSecondsRef.current = INITIAL_RESET_SECONDS[scenarioKey];
-    startTimeRef.current = performance.now();
-    const initial = formatHMS(baseSecondsRef.current);
-    if (countdownRef.current) countdownRef.current.textContent = initial;
+    setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  // Reset countdown when scenario changes
+  useEffect(() => {
+    remainingRef.current = INITIAL_RESET_SECONDS[scenarioKey];
+    if (countdownRef.current) {
+      countdownRef.current.textContent = formatHMS(remainingRef.current);
+    }
   }, [scenarioKey]);
 
+  // Lightweight 1 Hz countdown paused when tab is hidden or streaming is paused (0% idle rAF CPU)
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-
-    startTimeRef.current = performance.now();
-    let lastDisplayed = -1;
-
-    return onFrame((now) => {
-      if (!streamingRef.current) return;
-      const elapsed = Math.floor((now - startTimeRef.current) / 1000);
-      const remaining = Math.max(0, baseSecondsRef.current - elapsed);
-      if (remaining !== lastDisplayed) {
-        lastDisplayed = remaining;
-        const formatted = formatHMS(remaining);
-        if (countdownRef.current) countdownRef.current.textContent = formatted;
+    if (!isStreaming || reducedMotion) return;
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      remainingRef.current = Math.max(0, remainingRef.current - 1);
+      if (countdownRef.current) {
+        countdownRef.current.textContent = formatHMS(remainingRef.current);
       }
-    });
-  }, []);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isStreaming, reducedMotion]);
 
   // WebMCP: feature-detected navigator.modelContext.registerTool
   useEffect(() => {
@@ -196,12 +218,14 @@ export default function FleetWorkbench() {
     };
   }, []);
 
-  // Host vitals drift a few points so the instrument reads as live, never as a screenshot
+  // Host vitals drift gently while visible & streaming
   useEffect(() => {
-    if (!isStreaming || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setTick((t) => t + 1), 1800);
+    if (!isStreaming || reducedMotion) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setTick((t) => t + 1);
+    }, 1800);
     return () => window.clearInterval(timer);
-  }, [isStreaming]);
+  }, [isStreaming, reducedMotion]);
 
   const scenario = FLEET_SCENARIOS[scenarioKey];
   const selected = scenario.hosts.find((h) => h.id === selectedHostId) ?? scenario.hosts[0];
@@ -219,15 +243,19 @@ export default function FleetWorkbench() {
   const history = tick === 0 ? selected.history : [...selected.history.slice(1), cpu];
   const online = scenario.hosts.filter((h) => h.status !== "offline").length;
   const peakQuota = scenario.quotas.reduce((max, q) => (q.used > max.used ? q : max));
+  const menuBarAlert = online < scenario.hosts.length || Boolean(scenario.alertBanner);
 
   function handleScenarioChange(next: ScenarioKey) {
     setScenarioKey(next);
     setSelectedHostId(FLEET_SCENARIOS[next].hosts[0].id);
-    setLastDeepLink(null);
+    setSelectedLaneLink(null);
   }
 
   return (
     <div>
+      <p className="sr-only" aria-live="polite">
+        Scenario: {scenario.label}. {scenario.headlineStatus}.
+      </p>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
@@ -235,13 +263,19 @@ export default function FleetWorkbench() {
           className="segmented max-sm:w-full"
           style={{ boxShadow: "inset 0 0 0 1px var(--hairline)" }}
         >
-          {(["healthy", "quota", "offline"] as const).map((key) => (
+          {SCENARIO_ORDER.map((key) => (
             <button
               key={key}
+              id={`scenario-tab-${key}`}
               type="button"
               role="tab"
               aria-selected={scenarioKey === key}
+              aria-controls="workbench-scenario-panel"
+              tabIndex={scenarioKey === key ? 0 : -1}
               onClick={() => handleScenarioChange(key)}
+              onKeyDown={(e) =>
+                handleRovingTabs(e, SCENARIO_ORDER, scenarioKey, handleScenarioChange)
+              }
             >
               {FLEET_SCENARIOS[key].label}
             </button>
@@ -249,17 +283,24 @@ export default function FleetWorkbench() {
         </div>
         <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
           <p className="sm text-[var(--ink-3)]">Demo fleet. Click anything.</p>
-          <button
-            type="button"
-            onClick={() => setIsStreaming((v) => !v)}
-            className="nav-link cursor-pointer underline decoration-[var(--hairline-strong)] underline-offset-4"
-          >
-            {isStreaming ? "Pause telemetry" : "Resume telemetry"}
-          </button>
+          {!reducedMotion && (
+            <button
+              type="button"
+              onClick={() => setIsStreaming((v) => !v)}
+              className="nav-link cursor-pointer underline decoration-[var(--hairline-strong)] underline-offset-4"
+            >
+              {isStreaming ? "Pause telemetry" : "Resume telemetry"}
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="desk">
+      <div
+        id="workbench-scenario-panel"
+        role="tabpanel"
+        aria-labelledby={`scenario-tab-${scenarioKey}`}
+        className="desk"
+      >
         <div className="menubar" aria-hidden="true">
           <div className="flex items-center gap-4">
             <span className="font-bold">Finder</span>
@@ -270,10 +311,11 @@ export default function FleetWorkbench() {
           <div className="flex items-center gap-3">
             <span
               className="menubar-item"
-              style={online < scenario.hosts.length ? { color: "var(--crit)" } : undefined}
+              style={menuBarAlert ? { color: "var(--crit)" } : undefined}
             >
               <MenuBarGlyph />
               {online}/{scenario.hosts.length}
+              {peakQuota.used >= 88 ? ` · ${peakQuota.used}%` : ""}
             </span>
             <span>Tue 09:41</span>
           </div>
@@ -312,10 +354,21 @@ export default function FleetWorkbench() {
               {scenario.hosts.map((host) => (
                 <button
                   key={host.id}
+                  id={`host-tab-${host.id}`}
                   type="button"
                   role="tab"
                   aria-selected={selected.id === host.id}
+                  aria-controls="workbench-host-panel"
+                  tabIndex={selected.id === host.id ? 0 : -1}
                   onClick={() => setSelectedHostId(host.id)}
+                  onKeyDown={(e) =>
+                    handleRovingTabs(
+                      e,
+                      scenario.hosts.map((h) => h.id),
+                      selected.id,
+                      setSelectedHostId,
+                    )
+                  }
                   className="flex items-center justify-center gap-2"
                 >
                   <span className="dot" style={{ backgroundColor: statusDotColor(host.status) }} />
@@ -324,120 +377,130 @@ export default function FleetWorkbench() {
               ))}
             </div>
 
-            <div className="mt-5 flex items-start justify-between gap-3">
-              <div>
-                <p className="strong">
-                  {selected.name}{" "}
-                  <span className="font-medium text-[var(--ink-3)]">{selected.role}</span>
-                </p>
-                <p className="sm text-[var(--ink-3)]">
-                  {selected.os} ·{" "}
-                  {selected.status === "offline"
-                    ? "Collector unreachable"
-                    : `Up ${selected.uptime}`}
-                </p>
+            <div
+              id="workbench-host-panel"
+              role="tabpanel"
+              aria-labelledby={`host-tab-${selected.id}`}
+            >
+              <div className="mt-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="strong">
+                    {selected.name}{" "}
+                    <span className="block font-medium text-[var(--ink-3)] sm:inline">
+                      {selected.role}
+                    </span>
+                  </p>
+                  <p className="sm text-[var(--ink-3)]">
+                    {selected.os} ·{" "}
+                    {selected.status === "offline"
+                      ? "Collector unreachable"
+                      : `Up ${selected.uptime}`}
+                  </p>
+                </div>
+                {selected.status !== "offline" && (
+                  <Sparkline points={history} color={meterFill(cpu)} />
+                )}
               </div>
-              {selected.status !== "offline" && (
-                <Sparkline points={history} color={meterFill(cpu)} />
-              )}
-            </div>
 
-            {selected.status === "offline" ? (
-              <p className="notice notice-crit mt-4 font-semibold">{selected.errorMessage}</p>
-            ) : (
-              <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
-                {vitals.map((metric) => (
-                  <div key={metric.label}>
-                    <div className="mb-1.5 flex items-baseline justify-between">
-                      <span className="sm font-medium text-[var(--ink-3)]">{metric.label}</span>
-                      <span
-                        className="text-[1.0625rem] font-extrabold leading-none"
-                        style={{ color: meterText(metric.value) }}
-                      >
-                        {metric.value}%
-                      </span>
+              {selected.status === "offline" ? (
+                <p className="notice notice-crit mt-4 font-semibold">{selected.errorMessage}</p>
+              ) : (
+                <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
+                  {vitals.map((metric) => (
+                    <div key={metric.label}>
+                      <div className="mb-1.5 flex items-baseline justify-between">
+                        <span className="sm font-medium text-[var(--ink-3)]">{metric.label}</span>
+                        <span
+                          className="text-[1.0625rem] font-extrabold leading-none"
+                          style={{ color: meterText(metric.value) }}
+                        >
+                          {metric.value}%
+                        </span>
+                      </div>
+                      <Meter percent={metric.value} segments={9} decorative />
                     </div>
-                    <Meter percent={metric.value} segments={9} />
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
 
-            <div className="sm mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-semibold">
-              <span
-                style={{
-                  color:
-                    selected.status === "offline"
-                      ? "var(--ink-3)"
-                      : selected.failedUnits.length > 0
-                        ? "var(--crit)"
-                        : "var(--ok)",
-                }}
-              >
-                {selected.status === "offline"
-                  ? "Units unverified (offline)"
-                  : selected.failedUnits.length === 0
-                    ? "0 failed units"
-                    : `${selected.failedUnits.length} failed: ${selected.failedUnits.join(", ")}`}
-              </span>
-              <span
-                style={{
-                  color:
-                    selected.backupState === "fresh"
-                      ? "var(--ink-3)"
-                      : selected.backupState === "stale"
-                        ? "var(--warn)"
-                        : "var(--crit)",
-                }}
-              >
-                Backup {selected.backupLabel}
-              </span>
+              <div className="sm mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-semibold">
+                <span
+                  style={{
+                    color:
+                      selected.status === "offline"
+                        ? "var(--ink-3)"
+                        : selected.failedUnits.length > 0
+                          ? "var(--crit)"
+                          : "var(--ok)",
+                  }}
+                >
+                  {selected.status === "offline"
+                    ? "Units unverified (offline)"
+                    : selected.failedUnits.length === 0
+                      ? "0 failed units"
+                      : `${selected.failedUnits.length} failed: ${selected.failedUnits.join(", ")}`}
+                </span>
+                <span
+                  style={{
+                    color:
+                      selected.backupState === "fresh"
+                        ? "var(--ink-3)"
+                        : selected.backupState === "stale"
+                          ? "var(--warn)"
+                          : "var(--crit)",
+                  }}
+                >
+                  Backup {selected.backupLabel}
+                </span>
+              </div>
             </div>
 
             <div className="mt-5 border-t border-[var(--hairline)]">
               {scenario.lanes.map((lane) => (
                 <div
                   key={lane.id}
-                  className="flex items-center justify-between gap-4 border-b border-[var(--hairline)] py-3 last:border-b-0 last:pb-0"
+                  className="border-b border-[var(--hairline)] py-3 last:border-b-0 last:pb-0"
                 >
-                  <div className="sm min-w-0">
-                    <p className="strong">{lane.title}</p>
-                    <p className="text-[var(--ink-3)]">
-                      {lane.host} · {lane.agent} · PR #{lane.pr} ·{" "}
-                      <span
-                        className="font-semibold"
-                        style={{
-                          color:
-                            lane.checkState === "passing"
-                              ? "var(--ok)"
-                              : lane.checkState === "failing"
-                                ? "var(--crit)"
-                                : "var(--warn)",
-                        }}
-                      >
-                        {lane.checkState === "passing"
-                          ? "checks green"
-                          : lane.checkState === "failing"
-                            ? "CI failed"
-                            : "CI running"}
-                      </span>
-                    </p>
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="sm min-w-0">
+                      <p className="strong">{lane.title}</p>
+                      <p className="text-[var(--ink-3)]">
+                        {lane.host} · {lane.agent} · PR #{lane.pr} ·{" "}
+                        <span
+                          className="font-semibold"
+                          style={{
+                            color:
+                              lane.checkState === "passing"
+                                ? "var(--ok)"
+                                : lane.checkState === "failing"
+                                  ? "var(--crit)"
+                                  : "var(--warn)",
+                          }}
+                        >
+                          {lane.checkState === "passing"
+                            ? "checks green"
+                            : lane.checkState === "failing"
+                              ? "CI failed"
+                              : "CI running"}
+                        </span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLaneLink({ id: lane.id, url: lane.deepLink })}
+                      className="btn btn-plain btn-sm shrink-0"
+                    >
+                      Open T3
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setLastDeepLink(lane.deepLink)}
-                    className="btn btn-plain btn-sm shrink-0"
-                  >
-                    Open T3
-                  </button>
+                  {selectedLaneLink?.id === lane.id && (
+                    <p className="code mt-2 break-all text-[var(--accent-text)]" role="status">
+                      In the app this opens: {selectedLaneLink.url}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
-            {lastDeepLink && (
-              <p className="code mt-3 break-all text-[var(--accent-text)]" role="status">
-                Dispatched deep link: {lastDeepLink}
-              </p>
-            )}
           </div>
 
           {/* iPhone companion: a framed device on desktop, a plain card on mobile */}
@@ -469,7 +532,7 @@ export default function FleetWorkbench() {
                       {quota.used}%
                     </span>
                   </div>
-                  <Meter percent={quota.used} segments={20} />
+                  <Meter percent={quota.used} segments={20} decorative />
                   <p className="sm mt-1.5 text-[var(--ink-3)]">
                     {quota.window} · resets in {quota.resetsIn}
                   </p>

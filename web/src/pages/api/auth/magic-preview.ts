@@ -2,45 +2,28 @@ import type { APIRoute } from "astro";
 import { eq, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../../../db/schema";
-import { jsonResponse } from "../../../lib/session";
+import { jsonResponse, readJsonObject } from "../../../lib/session";
 
 export const prerender = false;
 
 /**
- * Preview fallback endpoint for Magic Links when MAIL_RELAY_SECRET is not configured.
- * Strictly gated to localhost/127.0.0.1 development OR explicit MAGIC_PREVIEW_SECRET header
- * so live production hosts never expose magic-link bearer URLs to unauthenticated callers.
+ * Local-dev-only magic-link preview endpoint.
+ * Strictly gated on explicit server env `ALLOW_MAGIC_PREVIEW=1` (never request headers)
+ * so production deployments can never expose magic-link URLs to callers.
  */
 export const POST: APIRoute = async (context) => {
   const env = context.locals.runtime.env;
-  if (env.MAIL_RELAY_SECRET) {
-    return jsonResponse({ error: "Preview disabled when mail relay is active" }, 404);
+  if (env.MAIL_RELAY_SECRET && env.MAIL_RELAY_URL) {
+    return jsonResponse({ error: "Preview disabled when mail relay is active." }, 404);
   }
-
-  const hostHeader = (
-    context.request.headers.get("x-forwarded-host") ||
-    context.request.headers.get("host") ||
-    ""
-  ).trim();
-  const appUrl = env.APP_URL || "";
-  const isLocal =
-    hostHeader.startsWith("127.0.0.1") ||
-    hostHeader.startsWith("localhost") ||
-    appUrl.startsWith("http://127.0.0.1") ||
-    appUrl.startsWith("http://localhost");
-
-  if (!isLocal) {
+  if (env.ALLOW_MAGIC_PREVIEW !== "1") {
     return jsonResponse({ error: "Magic link preview is restricted to local development." }, 403);
   }
 
-  let body: { email?: string } = {};
-  try {
-    body = (await context.request.json()) as { email?: string };
-  } catch {
-    return jsonResponse({ error: "Invalid JSON body" }, 400);
-  }
+  const parsed = await readJsonObject(context.request);
+  if (!parsed.ok) return parsed.response;
 
-  const email = (body.email || "").trim().toLowerCase();
+  const email = typeof parsed.data.email === "string" ? parsed.data.email.trim().toLowerCase() : "";
   if (!email) {
     return jsonResponse({ error: "Email required" }, 400);
   }
@@ -48,7 +31,6 @@ export const POST: APIRoute = async (context) => {
   const db = drizzle(env.DB, { schema });
   const now = Date.now();
 
-  // Opportunistically purge expired magic-link previews
   await db.delete(schema.magicLinkPreviews).where(lt(schema.magicLinkPreviews.expiresAt, now));
 
   const rows = await db
@@ -62,8 +44,6 @@ export const POST: APIRoute = async (context) => {
     return jsonResponse({ previewUrl: null }, 200);
   }
 
-  // One-time retrieval: consume preview row once returned
   await db.delete(schema.magicLinkPreviews).where(eq(schema.magicLinkPreviews.email, email));
-
   return jsonResponse({ previewUrl: row.url, expiresAt: row.expiresAt }, 200);
 };

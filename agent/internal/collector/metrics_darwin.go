@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -23,7 +24,42 @@ type platformMetrics struct {
 	SwapTotalGB   float64
 	DiskUsedGB    float64
 	DiskTotalGB   float64
+	UnitsState    string
 	FailedUnits   []SystemUnitStatus
+}
+
+var (
+	darwinStaticOnce   sync.Once
+	darwinOSLabel      = "macOS"
+	darwinMemTotalGB   float64
+	darwinBootEpochSec int64
+)
+
+func initDarwinStatic() {
+	darwinStaticOnce.Do(func() {
+		if out, err := runProbe("sw_vers", "-productVersion"); err == nil {
+			ver := strings.TrimSpace(string(out))
+			if ver != "" {
+				darwinOSLabel = "macOS " + ver
+			}
+		}
+		if out, err := runProbe("sysctl", "-n", "hw.memsize"); err == nil {
+			if totalBytes, err := strconv.ParseFloat(strings.TrimSpace(string(out)), 64); err == nil {
+				darwinMemTotalGB = totalBytes / 1_073_741_824
+			}
+		}
+		if out, err := runProbe("sysctl", "-n", "kern.boottime"); err == nil {
+			s := string(out)
+			if idx := strings.Index(s, "sec = "); idx >= 0 {
+				rest := s[idx+6:]
+				if comma := strings.Index(rest, ","); comma > 0 {
+					if sec, err := strconv.ParseInt(strings.TrimSpace(rest[:comma]), 10, 64); err == nil {
+						darwinBootEpochSec = sec
+					}
+				}
+			}
+		}
+	})
 }
 
 func runProbe(name string, args ...string) ([]byte, error) {
@@ -33,15 +69,19 @@ func runProbe(name string, args ...string) ([]byte, error) {
 }
 
 func collectPlatformMetrics() platformMetrics {
+	initDarwinStatic()
+
 	m := platformMetrics{
-		OSLabel:     "macOS",
-		FailedUnits: []SystemUnitStatus{},
+		OSLabel:       darwinOSLabel,
+		MemoryTotalGB: darwinMemTotalGB,
+		UnitsState:    "unsupported",
+		FailedUnits:   []SystemUnitStatus{},
 	}
 
-	if out, err := runProbe("sw_vers", "-productVersion"); err == nil {
-		ver := strings.TrimSpace(string(out))
-		if ver != "" {
-			m.OSLabel = "macOS " + ver
+	if darwinBootEpochSec > 0 {
+		up := int(time.Now().Unix() - darwinBootEpochSec)
+		if up > 0 {
+			m.UptimeSeconds = up
 		}
 	}
 
@@ -58,13 +98,6 @@ func collectPlatformMetrics() platformMetrics {
 		m.DiskUsedGB = used / 1_000_000_000
 	}
 
-	// Total RAM via sysctl hw.memsize
-	if out, err := runProbe("sysctl", "-n", "hw.memsize"); err == nil {
-		if totalBytes, err := strconv.ParseFloat(strings.TrimSpace(string(out)), 64); err == nil {
-			m.MemoryTotalGB = totalBytes / 1_073_741_824
-		}
-	}
-
 	// Load average via sysctl vm.loadavg
 	if out, err := runProbe("sysctl", "-n", "vm.loadavg"); err == nil {
 		fields := strings.Fields(strings.Trim(strings.TrimSpace(string(out)), "{}"))
@@ -77,22 +110,6 @@ func collectPlatformMetrics() platformMetrics {
 					pct = 100
 				}
 				m.CPUPercent = pct
-			}
-		}
-	}
-
-	// Boot time via sysctl kern.boottime
-	if out, err := runProbe("sysctl", "-n", "kern.boottime"); err == nil {
-		s := string(out)
-		if idx := strings.Index(s, "sec = "); idx >= 0 {
-			rest := s[idx+6:]
-			if comma := strings.Index(rest, ","); comma > 0 {
-				if sec, err := strconv.ParseInt(strings.TrimSpace(rest[:comma]), 10, 64); err == nil {
-					up := int(time.Now().Unix() - sec)
-					if up > 0 {
-						m.UptimeSeconds = up
-					}
-				}
 			}
 		}
 	}

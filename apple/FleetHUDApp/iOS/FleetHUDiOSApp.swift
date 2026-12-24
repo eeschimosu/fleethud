@@ -3,7 +3,8 @@ import SwiftUI
 
 @main
 struct FleetHUDiOSApp: App {
-    @State private var store = FleetStore(initialSource: .demo(.healthy))
+    @State private var store = FleetStore()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         #if os(iOS)
@@ -21,6 +22,13 @@ struct FleetHUDiOSApp: App {
             FleetDashboardView(store: store)
                 .onOpenURL { url in
                     handleDeepLink(url)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active {
+                        store.startPolling()
+                    } else if phase == .background {
+                        store.stopPolling()
+                    }
                 }
         }
     }

@@ -66,8 +66,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
           { status: 429, headers },
         );
       }
-    } catch {
-      // Fail open only if rate_limits table is temporarily unavailable during migration
+    } catch (err) {
+      console.error("Rate limit check failed:", err);
+      if (bucket.scope === "auth") {
+        const headers = new Headers({ "Content-Type": "application/json; charset=utf-8" });
+        applySecurityHeaders(headers, pathname);
+        return new Response(
+          JSON.stringify({ error: "Authentication service temporarily unavailable." }),
+          { status: 503, headers },
+        );
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 # FleetHUD — App Store Launch Pack (macOS & iOS)
 
-> **Status:** Staged & verified ready for App Store Connect upload (macOS 15+ and iOS 18+ with WidgetKit & Live Activity). Do not submit to App Store Review without explicit release go-ahead.
+> **Status:** Staged metadata & unsigned Release builds verified for macOS 15+ and iOS 18+ (WidgetKit & Live Activity). Before submitting to App Store Review: (1) configure Apple Distribution code signing in Xcode and run a signed archive, and (2) replace the web-rendered marketing previews in `docs/screenshots/` with native Simulator/macOS app captures per App Store Guideline 2.3. Do not submit without explicit go-ahead.
 
 ---
 
@@ -105,14 +105,14 @@ Thank you for reviewing FleetHUD!
 No account, sign-in, or external server is required to test every feature of FleetHUD.
 
 How to test immediately (Demo Mode):
-1. Launch FleetHUD (on macOS, click the FleetHUD meter icon in the menu bar and optionally click "Open Window"; on iOS, the main dashboard opens directly).
-2. By default, FleetHUD starts in "Demo Fleet" mode ("All green") with 4 live simulated hosts (macbook-m4, worker-01, ci-node, linux-desk), AI quota reset countdowns, and active coding lanes.
+1. Launch FleetHUD (on macOS, click the FleetHUD meter icon in the menu bar and optionally click "Open HUD"; on iOS, the main dashboard opens directly).
+2. By default on first launch, FleetHUD starts in "Demo Fleet" mode ("All Green") with 4 live simulated hosts (macbook-m4, worker-01, ci-node, linux-desk), AI quota reset countdowns, and active coding lanes.
 3. Tap any host row to inspect full CPU, RAM, swap, disk, service unit, and backup details.
 4. Switch across the Fleet, Quotas, Lanes, and Source tabs.
 5. In the Source tab, you can:
-   - Switch demo scenarios between "Healthy", "Quota Burn", and "Host Offline / Fault Drill" to verify critical alerts and offline unverified-unit handling.
-   - Switch to "Local Mac" (on macOS) to view live read-only local machine CPU, memory, swap, disk, and uptime via Darwin APIs.
-   - Adjust CPU, RAM, and disk alert thresholds.
+   - Switch demo scenarios between "All Green", "Quota Burn", and "Host Offline" to verify critical alerts and offline unverified-unit handling.
+   - Switch to "This machine (read-only Darwin API)" on macOS to view live read-only local machine CPU, memory, swap, disk, and uptime via Darwin APIs.
+   - Adjust CPU, RAM, swap, disk, and quota alert thresholds (persisted locally across relaunches).
    - Toggle Appearance between Light (default), Dark, and System.
 
 Optional deep-link test URLs on iOS (paste into Safari):
@@ -128,9 +128,9 @@ FleetHUD is strictly read-only, executes no remote shell commands, and contains 
 
 ---
 
-## 4. Showcase Screenshots (`docs/screenshots/`)
+## 4. Marketing & Layout Preview Screenshots (`docs/screenshots/`)
 
-Generated directly from the live FleetHUD interactive Daylight Instrument interface at crisp Retina resolution.
+Generated from the live FleetHUD interactive Daylight Instrument web cockpit at crisp Retina resolution for marketing & layout planning. **Note (App Store Guideline 2.3):** Capture native macOS window / iOS Simulator screenshots of the signed app build before final App Store Connect submission.
 
 ### macOS Showcase (16:9 — `2560 × 1440`)
 | File | Scene |

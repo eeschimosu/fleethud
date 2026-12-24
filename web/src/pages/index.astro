@@ -111,7 +111,7 @@ const JSON_LD = {
     </div>
   </header>
 
-  <main id="top">
+  <main id="main">
     <!-- The product itself is the hero: headline, one action, then the working instrument -->
     <section class="pb-20 pt-9 sm:pb-28 sm:pt-12">
       <div class="wrap">
@@ -132,7 +132,7 @@ const JSON_LD = {
       </div>
     </section>
 
-    <NightRecorder client:load />
+    <NightRecorder client:visible />
 
     <!-- App icon, widgets, and the native craft that got lost in the dark redesign -->
     <section id="apple" class="band">
@@ -298,13 +298,17 @@ const JSON_LD = {
               <h3 class="strong">Fleet Pro and Cloud Sync</h3>
               <p class="mt-2 flex items-baseline gap-3">
                 <span class="text-[3rem] font-extrabold leading-none tracking-[-0.045em] text-[var(--ink-1)]">$29</span>
-                <span class="text-[var(--ink-3)]">one time</span>
+                <span class="text-[var(--ink-3)]">one time (free during open beta)</span>
               </p>
               <ul class="mt-6 space-y-2.5">
                 <li>iPhone app, widgets, and Live Activity</li>
                 <li>Unlimited machines and AI accounts</li>
                 <li>Hosts, alert rules, and Keychain tokens synced across devices</li>
               </ul>
+              <p class="sm mt-4 text-[var(--ink-3)]">
+                Self-hosting and the Cloud Console are free now. The $29 license applies only when
+                the paid App Store edition launches.
+              </p>
             </div>
             <a href="/console" class="btn btn-primary mt-8 w-full">Create your account</a>
           </div>

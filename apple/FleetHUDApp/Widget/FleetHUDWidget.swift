@@ -129,12 +129,13 @@ struct FleetWidgetEntryView: View {
             }
         }
         .containerBackground(SiennaTheme.canvas, for: .widget)
+        .widgetURL(URL(string: "fleethud://tab/fleet"))
     }
 
     private var mediumWidget: some View {
         let severity = entry.snapshot.overallSeverity(referenceDate: entry.date)
         return HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     statusMark(severity)
                     Text("FleetHUD demo")
@@ -142,7 +143,7 @@ struct FleetWidgetEntryView: View {
                         .foregroundStyle(SiennaTheme.inkPrimary)
                 }
 
-                ForEach(entry.snapshot.hosts.prefix(3)) { host in
+                ForEach(entry.snapshot.hosts.prefix(4)) { host in
                     HStack(spacing: 6) {
                         statusMark(host.severity(referenceDate: entry.date))
                         Text(host.name)
@@ -162,12 +163,12 @@ struct FleetWidgetEntryView: View {
 
             Divider().overlay(SiennaTheme.hairline)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text("Quotas")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(SiennaTheme.inkSecondary)
-                ForEach(entry.snapshot.quotas.prefix(2)) { quota in
-                    VStack(alignment: .leading, spacing: 3) {
+                ForEach(entry.snapshot.quotas.prefix(3)) { quota in
+                    VStack(alignment: .leading, spacing: 2.5) {
                         HStack {
                             Text(quota.accountLabel)
                                 .font(.caption2.weight(.semibold))
@@ -183,13 +184,11 @@ struct FleetWidgetEntryView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text("\(entry.snapshot.runningLaneCount) active agent lanes")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(SiennaTheme.accentText)
             }
             .frame(maxWidth: .infinity)
         }
         .containerBackground(SiennaTheme.canvas, for: .widget)
+        .widgetURL(URL(string: "fleethud://tab/quotas"))
     }
 
     @ViewBuilder
@@ -228,28 +227,33 @@ struct FleetWidgetEntryView: View {
     private var circularLockScreen: some View {
         let peak = entry.snapshot.quotas.map(\.usedPercent).max() ?? 0
         return Gauge(value: peak, in: 0...100) {
-            Text("HUD")
+            Text("Demo")
         } currentValueLabel: {
             Text("\(Int(peak.rounded()))")
                 .monospacedDigit()
         }
         .gaugeStyle(.accessoryCircular)
         .containerBackground(for: .widget) { AccessoryWidgetBackground() }
+        .widgetURL(URL(string: "fleethud://tab/quotas"))
     }
 
     private var rectangularLockScreen: some View {
-        let peak = entry.snapshot.quotas.max(by: { $0.usedPercent < $1.usedPercent })
+        let peakQuota = entry.snapshot.quotas.max(by: { $0.usedPercent < $1.usedPercent })
+        let peakRAM = Int((entry.snapshot.hosts.map(\.memoryPercent).max() ?? 0).rounded())
         return VStack(alignment: .leading, spacing: 2) {
-            Text("Fleet \(entry.snapshot.onlineHostCount)/\(entry.snapshot.hosts.count) · \(entry.snapshot.runningLaneCount) lanes")
+            Text("FleetHUD Demo · \(entry.snapshot.onlineHostCount)/\(entry.snapshot.hosts.count) · RAM \(peakRAM)%")
                 .font(.caption.weight(.bold))
                 .monospacedDigit()
-            if let peak {
-                Text("\(peak.accountLabel) \(Int(peak.usedPercent.rounded()))% · \(peak.resetCountdown(from: entry.date))")
+                .lineLimit(1)
+            if let peakQuota {
+                Text("\(peakQuota.accountLabel) \(Int(peakQuota.usedPercent.rounded()))% · \(peakQuota.resetCountdown(from: entry.date))")
                     .font(.caption2)
                     .monospacedDigit()
+                    .lineLimit(1)
             }
         }
         .containerBackground(.clear, for: .widget)
+        .widgetURL(URL(string: "fleethud://tab/fleet"))
     }
 }
 

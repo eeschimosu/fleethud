@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { siteUrl, UPCOMING_DOMAIN } from "../lib/site";
+import { siteUrl } from "../lib/site";
 
 export const prerender = true;
 
@@ -9,10 +9,10 @@ export const GET: APIRoute = () =>
 
 > Native Swift 6 / SwiftUI macOS menu bar monitor, iOS app (in TestFlight, public link not open yet), WidgetKit companion, and read-only Go host telemetry collector for multi-machine AI coding fleets.
 
-FleetHUD monitors Mac, Linux, and CI nodes in one glanceable instrument: CPU, RAM, swap, disk, failed systemd/launchd daemons, backup freshness, rolling AI subscription quota burn (Claude, Codex, Gemini), and active agent lanes with PR check state and one-tap T3 Code deep links (\`t3code://thread/<id>\`).
+FleetHUD monitors Mac, Linux, and CI nodes in one glanceable instrument: CPU, RAM, swap, disk, failed systemd daemons on Linux, backup freshness, rolling AI subscription quota burn (Claude, Codex, Gemini), and active agent lanes with PR check state and one-tap T3 Code deep links (\`t3code://thread/<id>\`).
 
 ## Key Resources
-- [FleetHUD Overview & Interactive Cockpit](${siteUrl("/")}): Public marketing page with an interactive demo fleet and WebMCP tools, light by default with a dark theme. (Upcoming canonical domain: \`${UPCOMING_DOMAIN}\`.)
+- [FleetHUD Overview & Interactive Cockpit](${siteUrl("/")}): Public marketing page with an interactive demo fleet and WebMCP tools, light by default with a dark theme.
 - [FleetHUD Cloud Sync Console](${siteUrl("/console")}): Better Auth + Passkey + Magic Link workspace backed by Cloudflare D1 for syncing hosts, alert rules, and SHA-256 Apple Keychain Bearer tokens.
 - [Privacy Policy](${siteUrl("/privacy")}): Zero third-party tracking, local-first Darwin and Go telemetry, and minimal opt-in Cloud Console retention.
 - [OpenAPI 3.1 Specification](${siteUrl("/openapi.json")}): Machine-readable API contract (also mirrored at \`${siteUrl("/api/openapi.json")}\`).

@@ -122,6 +122,11 @@ struct FleetHUDKitTests {
         #expect(host.id == "worker-01")
         #expect(Int(host.memoryPercent.rounded()) == 38)
         #expect(host.formattedUptime == "1d 0h")
+
+        // Also decode fractional-second ISO-8601 timestamps cleanly on iOS 18+ / macOS 15+
+        let fractionalJSON = json.replacingOccurrences(of: "2026-12-21T13:30:00Z", with: "2026-12-21T13:30:00.456Z")
+        let fractionalHost = try HTTPJSONTelemetryProvider.makeDecoder().decode(HostTelemetry.self, from: Data(fractionalJSON.utf8))
+        #expect(fractionalHost.id == "worker-01")
     }
 
     @Test("LocalMacTelemetryProvider reads real local host telemetry without throwing")
@@ -135,12 +140,13 @@ struct FleetHUDKitTests {
         #expect(host.memoryTotalGB > 0)
         #expect(host.diskTotalGB > 0)
         #expect(host.cpuPercent >= 0 && host.cpuPercent <= 100)
+        #expect(host.unitsState == .unsupported)
     }
 
     @Test("FleetStore rejects invalid collector URLs without crashing")
     @MainActor
     func fleetStoreInvalidCollector() {
-        let store = FleetStore(initialSource: .demo(.healthy), tokenStore: InMemoryTokenStore())
+        let store = FleetStore(initialSource: .demo(.healthy), tokenStore: InMemoryTokenStore(), defaults: nil)
         store.connectCollector(urlString: "ftp://not-allowed.local")
         #expect(store.lastErrorMessage != nil)
         #expect(store.sourceMode == .demo(.healthy))
@@ -154,11 +160,12 @@ struct FleetHUDKitTests {
         #expect(store.sourceMode == .demo(.healthy))
     }
 
-    @Test("FleetStore persists and clears bearer tokens via TokenStore")
+    @Test("FleetStore persists and scopes bearer tokens per collector origin")
     @MainActor
     func fleetStoreTokenLifecycle() {
         let memStore = InMemoryTokenStore()
-        let store = FleetStore(initialSource: .demo(.healthy), tokenStore: memStore)
+        let store = FleetStore(initialSource: .demo(.healthy), tokenStore: memStore, defaults: nil)
+        store.collectorURLText = "https://fleethud.iglustar.io/api/fleet/snapshot"
         #expect(!store.hasStoredToken)
         #expect(store.currentBearerToken() == nil)
 
@@ -166,9 +173,46 @@ struct FleetHUDKitTests {
         #expect(store.hasStoredToken)
         #expect(store.currentBearerToken() == "fh_live_test_token_123")
 
+        // Switching to a different origin must NOT expose the previous host's token
+        store.collectorURLText = "https://other-host.example/v1/host"
+        #expect(!store.hasStoredToken)
+        #expect(store.currentBearerToken() == nil)
+
+        store.collectorURLText = "https://fleethud.iglustar.io/api/fleet/snapshot"
+        #expect(store.hasStoredToken)
         store.clearBearerToken()
         #expect(!store.hasStoredToken)
         #expect(store.currentBearerToken() == nil)
+    }
+
+    @Test("FleetStore persists source mode, collector URL, and alert thresholds across relaunches")
+    @MainActor
+    func fleetStorePersistsSettingsAcrossRelaunch() throws {
+        let suiteName = "com.fleethud.tests.\(UUID().uuidString)"
+        let suite = try #require(UserDefaults(suiteName: suiteName))
+        defer { suite.removePersistentDomain(forName: suiteName) }
+
+        let first = FleetStore(tokenStore: InMemoryTokenStore(), defaults: suite)
+        first.selectScenario(.quotaPressure)
+        first.collectorURLText = "https://collector.example.com/v1/host"
+        first.alertRules.ramCriticalPercent = 88
+        first.alertRules.cpuWarningPercent = 72
+
+        let relaunched = FleetStore(tokenStore: InMemoryTokenStore(), defaults: suite)
+        #expect(relaunched.sourceMode == .demo(.quotaPressure))
+        #expect(relaunched.collectorURLText == "https://collector.example.com/v1/host")
+        #expect(relaunched.alertRules.ramCriticalPercent == 88)
+        #expect(relaunched.alertRules.cpuWarningPercent == 72)
+    }
+
+    @Test("AlertRuleSet applies synced cloud rules cleanly")
+    func cloudAlertRuleSync() {
+        let rules = AlertRuleSet.default.applying(cloudRules: [
+            CloudAlertRule(id: "r1", name: "Tight RAM", metric: "ram", thresholdPercent: 86, severity: "critical"),
+            CloudAlertRule(id: "r2", name: "Tight CPU", metric: "cpu", thresholdPercent: 75, severity: "warning"),
+        ])
+        #expect(rules.ramCriticalPercent == 86)
+        #expect(rules.cpuWarningPercent == 75)
     }
 
     @Test("Custom AlertRuleSet emits RAM, disk, and CPU alerts when thresholds are exceeded")

@@ -81,7 +81,7 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
 
     // Trigger T3 deep link preview
     await page.getByRole("button", { name: "Open T3" }).first().click();
-    await expect(page.getByText(/Dispatched deep link: t3code:\/\//)).toBeVisible();
+    await expect(page.getByText(/In the app this opens: t3code:\/\//)).toBeVisible();
 
     // Toggle pause/resume telemetry stream
     await page.getByRole("button", { name: "Pause telemetry" }).click();
@@ -447,11 +447,36 @@ test.describe("FleetHUD Cloud Console Auth, API 401, and Tenant Isolation", () =
     expect(snapRes.status()).toBe(200);
     const snapJson = (await snapRes.json()) as {
       schemaVersion: number;
-      hosts: Array<{ id: string; name: string }>;
+      hosts: Array<{ id: string; name: string; reachability: string; cpuPercent: number }>;
+      alertRules?: Array<{ name: string }>;
     };
     expect(snapJson.schemaVersion).toBe(1);
     expect(snapJson.hosts.some((h) => h.name === "alpha-worker-01")).toBe(true);
+    // Honest initial state: newly registered hosts await first ingest reading
+    expect(snapJson.hosts[0].reachability).toBe("offline");
+    expect(snapJson.alertRules?.some((r) => r.name === "Alpha RAM Guard")).toBe(true);
     const userAHostId = snapJson.hosts[0].id;
+
+    // Push a real reading via authenticated POST /api/fleet/ingest and confirm snapshot updates
+    const ingestRes = await pageA.request.post("/api/fleet/ingest", {
+      headers: { Authorization: `Bearer ${rawToken}` },
+      data: {
+        hostId: userAHostId,
+        reachability: "online",
+        cpuPercent: 42,
+        ramPercent: 61,
+        diskPercent: 37,
+        backupState: "fresh",
+      },
+    });
+    expect(ingestRes.status()).toBe(200);
+    const updatedSnap = (await (
+      await pageA.request.get("/api/fleet/snapshot", {
+        headers: { Authorization: `Bearer ${rawToken}` },
+      })
+    ).json()) as { hosts: Array<{ reachability: string; cpuPercent: number }> };
+    expect(updatedSnap.hosts[0].reachability).toBe("online");
+    expect(updatedSnap.hosts[0].cpuPercent).toBe(42);
 
     // Verify MCP get_fleet_snapshot succeeds with User A's minted Bearer token
     const authMcpSnap = await pageA.request.post("/mcp", {

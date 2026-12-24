@@ -46,11 +46,11 @@ go run ./cmd/fleethud-agent \
 
 Verify locally:
 ```bash
-curl -s http://127.0.0.1:9420/v1/health
+curl -s -H "Authorization: Bearer $FLEETHUD_AGENT_TOKEN" http://127.0.0.1:9420/v1/health
 curl -s -H "Authorization: Bearer $FLEETHUD_AGENT_TOKEN" http://127.0.0.1:9420/v1/host | jq .
 ```
 
-Optional: pass `--backup-status-file /var/lib/fleethud/backup.json` (`{"target":"restic-s3","lastSuccessAt":"2026-12-22T06:00:00Z"}`) to track backup freshness automatically.
+For remote Tailscale or LAN HTTPS access, wrap the loopback listener with `tailscale serve` or pass `--tls-cert` and `--tls-key` (non-loopback binds refuse to start without `FLEETHUD_AGENT_TOKEN` unless `--allow-unauthenticated` is explicitly passed). Optional: pass `--backup-status-file /var/lib/fleethud/backup.json` (`{"target":"restic-s3","lastSuccessAt":"2026-12-22T06:00:00Z"}`) to track backup freshness automatically.
 
 ### 2. Build & Run the Native macOS & iOS Apps
 Requires macOS 15+ and Xcode with Swift 6.
@@ -110,7 +110,7 @@ pnpm wrangler deploy
 - **Look, never touch:** `fleethud-agent` exposes only `GET /v1/health` and `GET /v1/host`, returns `405 Method Not Allowed` on any non-GET request, needs no root privileges, and executes zero remote shell commands.
 - **Honest offline states:** When a host stops answering, FleetHUD explicitly marks its units as **unverified** and renders a gap in the recorder — never leaving a stale green checkmark on screen.
 - **Keychain + HTTPS enforcement:** Remote collector URLs require `https://` (`http://` is restricted to `127.0.0.1` / `localhost`), redirect credential forwarding is disabled, and Bearer tokens live exclusively in Apple Keychain and SHA-256 hashed D1 rows.
-- **Strict API & MCP boundaries:** Every `/api/fleet/*` endpoint and the private `get_fleet_snapshot` MCP tool strictly require a verified session or Bearer token (`401` otherwise), with sliding-window edge rate limiting and strict cross-tenant D1 isolation.
+- **Strict API & MCP boundaries:** Every `/api/fleet/*` endpoint and the private `get_fleet_snapshot` MCP tool strictly require a verified session or Bearer token (`401` otherwise), with fixed-window edge rate limiting and strict cross-tenant D1 isolation.
 
 See [`SECURITY.md`](SECURITY.md) for the full threat model and private vulnerability reporting process.
 
@@ -120,13 +120,14 @@ See [`SECURITY.md`](SECURITY.md) for the full threat model and private vulnerabi
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
-| `GET /v1/health` (Go agent) | Public | Liveness & `readOnly: true` status |
+| `GET /v1/health` (Go agent) | Optional Bearer | Liveness & `readOnly: true` status |
 | `GET /v1/host` (Go agent) | Optional Bearer | Live `HostTelemetry` v1 JSON snapshot |
 | `GET /api/health` (Web) | Public | Worker + D1 health check |
 | `GET /openapi.json` | Public | OpenAPI 3.1 contract |
 | `GET /.well-known/mcp.json` | Public | Streamable HTTP MCP discovery manifest |
 | `POST /mcp` | Public demo / `401` private | JSON-RPC 2.0 MCP tools (`inspect_demo_cluster`, `simulate_host_alert`, `list_alert_rule_schema`, authenticated `get_fleet_snapshot`) |
-| `GET /api/fleet/snapshot` | Session or Keychain Bearer | Tenant-isolated `FleetSnapshot` v1 payload for macOS & iOS |
+| `POST /api/fleet/ingest` | Session or Keychain Bearer | Push real host metrics into a registered tenant host |
+| `GET /api/fleet/snapshot` | Session or Keychain Bearer | Tenant-isolated `FleetSnapshot` v1 payload + synced alert rules for macOS & iOS |
 
 ---
 

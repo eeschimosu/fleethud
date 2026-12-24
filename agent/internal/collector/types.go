@@ -33,6 +33,7 @@ type HostTelemetry struct {
 	SwapTotalGB     float64            `json:"swapTotalGB"`
 	DiskUsedGB      float64            `json:"diskUsedGB"`
 	DiskTotalGB     float64            `json:"diskTotalGB"`
+	UnitsState      string             `json:"unitsState"`
 	FailedUnits     []SystemUnitStatus `json:"failedUnits"`
 	Backup          BackupTelemetry    `json:"backup"`
 	ActiveLaneCount int                `json:"activeLaneCount"`

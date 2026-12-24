@@ -40,6 +40,28 @@ public enum HostReachability: String, Codable, Sendable {
     }
 }
 
+public enum UnitsCheckState: String, Codable, Sendable {
+    case verified
+    case unavailable
+    case unsupported
+}
+
+public struct CloudAlertRule: Codable, Sendable, Hashable, Identifiable {
+    public let id: String
+    public let name: String
+    public let metric: String
+    public let thresholdPercent: Double
+    public let severity: String
+
+    public init(id: String, name: String, metric: String, thresholdPercent: Double, severity: String) {
+        self.id = id
+        self.name = name
+        self.metric = metric
+        self.thresholdPercent = thresholdPercent
+        self.severity = severity
+    }
+}
+
 public struct SystemUnitStatus: Identifiable, Codable, Sendable, Hashable {
     public let id: String
     public let name: String
@@ -140,6 +162,49 @@ public struct AlertRuleSet: Codable, Sendable, Hashable {
         self.quotaCriticalPercent = quotaCriticalPercent
         self.staleHeartbeatSeconds = staleHeartbeatSeconds
     }
+
+    public func severity(forCPU percent: Double) -> FleetHealthSeverity {
+        percent >= cpuWarningPercent ? .warning : .healthy
+    }
+
+    public func severity(forRAM percent: Double) -> FleetHealthSeverity {
+        if percent >= ramCriticalPercent { return .critical }
+        if percent >= ramWarningPercent { return .warning }
+        return .healthy
+    }
+
+    public func severity(forDisk percent: Double) -> FleetHealthSeverity {
+        if percent >= diskCriticalPercent { return .critical }
+        if percent >= diskWarningPercent { return .warning }
+        return .healthy
+    }
+
+    public func severity(forSwap percent: Double) -> FleetHealthSeverity {
+        percent >= swapWarningPercent ? .warning : .healthy
+    }
+
+    public func applying(cloudRules: [CloudAlertRule]) -> AlertRuleSet {
+        var next = self
+        for rule in cloudRules {
+            let pct = min(100, max(10, rule.thresholdPercent))
+            let isCrit = rule.severity.lowercased() == "critical"
+            switch rule.metric.lowercased() {
+            case "cpu":
+                next.cpuWarningPercent = pct
+            case "ram":
+                if isCrit { next.ramCriticalPercent = pct } else { next.ramWarningPercent = pct }
+            case "disk":
+                if isCrit { next.diskCriticalPercent = pct } else { next.diskWarningPercent = pct }
+            case "swap":
+                next.swapWarningPercent = pct
+            case "quota":
+                if isCrit { next.quotaCriticalPercent = pct } else { next.quotaWarningPercent = pct }
+            default:
+                break
+            }
+        }
+        return next
+    }
 }
 
 public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
@@ -159,6 +224,7 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
     public let swapTotalGB: Double
     public let diskUsedGB: Double
     public let diskTotalGB: Double
+    public let unitsState: UnitsCheckState
     public let failedUnits: [SystemUnitStatus]
     public let backup: BackupTelemetry
     public let activeLaneCount: Int
@@ -182,6 +248,7 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         swapTotalGB: Double,
         diskUsedGB: Double,
         diskTotalGB: Double,
+        unitsState: UnitsCheckState? = nil,
         failedUnits: [SystemUnitStatus],
         backup: BackupTelemetry,
         activeLaneCount: Int,
@@ -204,11 +271,46 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         self.swapTotalGB = swapTotalGB
         self.diskUsedGB = diskUsedGB
         self.diskTotalGB = diskTotalGB
+        self.unitsState = unitsState ?? (reachability == .offline ? .unavailable : .verified)
         self.failedUnits = failedUnits
         self.backup = backup
         self.activeLaneCount = activeLaneCount
         self.cpuHistory = cpuHistory
         self.errorMessage = errorMessage
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, role, os, arch, reachability, lastSeenAt, uptimeSeconds
+        case cpuPercent, loadAverage1m, memoryUsedGB, memoryTotalGB
+        case swapUsedGB, swapTotalGB, diskUsedGB, diskTotalGB
+        case unitsState, failedUnits, backup, activeLaneCount, cpuHistory, errorMessage
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        role = try c.decode(String.self, forKey: .role)
+        os = try c.decode(String.self, forKey: .os)
+        arch = try c.decode(String.self, forKey: .arch)
+        reachability = try c.decode(HostReachability.self, forKey: .reachability)
+        lastSeenAt = try c.decode(Date.self, forKey: .lastSeenAt)
+        uptimeSeconds = try c.decode(Int.self, forKey: .uptimeSeconds)
+        cpuPercent = try c.decode(Double.self, forKey: .cpuPercent)
+        loadAverage1m = try c.decode(Double.self, forKey: .loadAverage1m)
+        memoryUsedGB = try c.decode(Double.self, forKey: .memoryUsedGB)
+        memoryTotalGB = try c.decode(Double.self, forKey: .memoryTotalGB)
+        swapUsedGB = try c.decode(Double.self, forKey: .swapUsedGB)
+        swapTotalGB = try c.decode(Double.self, forKey: .swapTotalGB)
+        diskUsedGB = try c.decode(Double.self, forKey: .diskUsedGB)
+        diskTotalGB = try c.decode(Double.self, forKey: .diskTotalGB)
+        failedUnits = try c.decode([SystemUnitStatus].self, forKey: .failedUnits)
+        backup = try c.decode(BackupTelemetry.self, forKey: .backup)
+        activeLaneCount = try c.decode(Int.self, forKey: .activeLaneCount)
+        cpuHistory = try c.decode([Double].self, forKey: .cpuHistory)
+        errorMessage = try c.decodeIfPresent(String.self, forKey: .errorMessage)
+        unitsState = try c.decodeIfPresent(UnitsCheckState.self, forKey: .unitsState)
+            ?? (reachability == .offline ? .unavailable : .verified)
     }
 
     public var memoryPercent: Double {
@@ -453,6 +555,7 @@ public struct FleetSnapshot: Codable, Sendable, Hashable {
     public let hosts: [HostTelemetry]
     public let quotas: [QuotaAccount]
     public let lanes: [AgentLane]
+    public let alertRules: [CloudAlertRule]?
 
     public init(
         schemaVersion: Int = 1,
@@ -460,7 +563,8 @@ public struct FleetSnapshot: Codable, Sendable, Hashable {
         sourceName: String,
         hosts: [HostTelemetry],
         quotas: [QuotaAccount],
-        lanes: [AgentLane]
+        lanes: [AgentLane],
+        alertRules: [CloudAlertRule]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.generatedAt = generatedAt
@@ -468,6 +572,7 @@ public struct FleetSnapshot: Codable, Sendable, Hashable {
         self.hosts = hosts
         self.quotas = quotas
         self.lanes = lanes
+        self.alertRules = alertRules
     }
 
     public var onlineHostCount: Int {
@@ -526,6 +631,23 @@ public struct FleetSnapshot: Codable, Sendable, Hashable {
                         detail: String(format: "%.0f / %.0f GB used — prune build caches", host.diskUsedGB, host.diskTotalGB),
                         sourceId: host.id
                     ))
+                } else if host.diskPercent >= rules.diskWarningPercent {
+                    result.append(FleetAlert(
+                        id: "disk-warn-\(host.id)",
+                        severity: .warning,
+                        title: "\(host.name) disk pressure (\(Int(host.diskPercent.rounded()))%)",
+                        detail: String(format: "%.0f / %.0f GB used", host.diskUsedGB, host.diskTotalGB),
+                        sourceId: host.id
+                    ))
+                }
+                if host.swapPercent >= rules.swapWarningPercent {
+                    result.append(FleetAlert(
+                        id: "swap-warn-\(host.id)",
+                        severity: .warning,
+                        title: "\(host.name) swap elevated (\(Int(host.swapPercent.rounded()))%)",
+                        detail: String(format: "%.1f / %.0f GB swap used", host.swapUsedGB, host.swapTotalGB),
+                        sourceId: host.id
+                    ))
                 }
                 if host.cpuPercent >= rules.cpuWarningPercent {
                     result.append(FleetAlert(
@@ -533,6 +655,15 @@ public struct FleetSnapshot: Codable, Sendable, Hashable {
                         severity: .warning,
                         title: "\(host.name) CPU saturation (\(Int(host.cpuPercent.rounded()))%)",
                         detail: String(format: "Load avg %.2f · %d active lanes", host.loadAverage1m, host.activeLaneCount),
+                        sourceId: host.id
+                    ))
+                }
+                if host.isStale(referenceDate: referenceDate, thresholdSeconds: rules.staleHeartbeatSeconds) {
+                    result.append(FleetAlert(
+                        id: "stale-\(host.id)",
+                        severity: .warning,
+                        title: "\(host.name) heartbeat stale",
+                        detail: "Last reading \(host.lastSeenAt.formatted(.relative(presentation: .numeric)))",
                         sourceId: host.id
                     ))
                 }

@@ -11,10 +11,23 @@ export function meterText(percent: number): string {
   return "var(--ink-1)";
 }
 
-export default function Meter({ percent, segments = 16 }: { percent: number; segments?: number }) {
+export default function Meter({
+  percent,
+  segments = 16,
+  decorative = false,
+}: {
+  percent: number;
+  segments?: number;
+  decorative?: boolean;
+}) {
   const filled = Math.round((Math.min(100, Math.max(0, percent)) / 100) * segments);
   return (
-    <div className="meter" role="img" aria-label={`${Math.round(percent)} percent`}>
+    <div
+      className="meter"
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative ? "true" : undefined}
+      aria-label={decorative ? undefined : `${Math.round(percent)} percent`}
+    >
       {Array.from({ length: segments }).map((_, index) => (
         <span
           key={index}

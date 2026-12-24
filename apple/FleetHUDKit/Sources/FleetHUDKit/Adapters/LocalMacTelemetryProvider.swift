@@ -4,15 +4,21 @@ import Foundation
 /// Safe, read-only local host telemetry collector using Darwin APIs (`sysctl`, `host_statistics64`, `FileManager`).
 /// Zero shell invocations, zero privileges, zero credentials.
 public actor LocalMacTelemetryProvider: TelemetryProvider {
-    private var previousCPUTicks: (user: UInt64, system: UInt64, idle: UInt64, nice: UInt64)?
+    private let hostPort: mach_port_t
+    private var previousCPUTicks: (user: UInt32, system: UInt32, idle: UInt32, nice: UInt32)?
     private var cpuHistory: [Double] = []
 
-    public init() {}
+    public init() {
+        self.hostPort = mach_host_self()
+    }
+
+    deinit {
+        mach_port_deallocate(mach_task_self_, hostPort)
+    }
 
     public func fetchSnapshot() async throws -> FleetSnapshot {
         let now = Date()
-        let hostName = ProcessInfo.processInfo.hostName
-            .replacingOccurrences(of: ".local", with: "")
+        let hostName = safeLocalHostName()
         let cpuPct = sampleCPUPercent()
         cpuHistory.append(cpuPct)
         if cpuHistory.count > 12 {
@@ -25,11 +31,16 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
         let load1m = sampleLoadAverage1m()
         let uptime = Int(ProcessInfo.processInfo.systemUptime)
 
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let versionString = v.patchVersion > 0
+            ? "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+            : "\(v.majorVersion).\(v.minorVersion)"
+
         #if os(macOS)
-        let osLabel = "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        let osLabel = "macOS \(versionString)"
         let role = "Local Mac"
         #else
-        let osLabel = "iOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        let osLabel = "iOS \(versionString)"
         let role = "Local Device"
         #endif
 
@@ -41,7 +52,7 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
 
         let host = HostTelemetry(
             id: "local-host",
-            name: hostName.isEmpty ? "local-machine" : hostName,
+            name: hostName,
             role: role,
             os: osLabel,
             arch: arch,
@@ -56,6 +67,7 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
             swapTotalGB: swapTotalGB,
             diskUsedGB: diskUsedGB,
             diskTotalGB: diskTotalGB,
+            unitsState: .unsupported,
             failedUnits: [],
             backup: BackupTelemetry(state: .unknown, lastSuccessAt: nil, target: "Local telemetry"),
             activeLaneCount: 0,
@@ -65,11 +77,24 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
         return FleetSnapshot(
             schemaVersion: 1,
             generatedAt: now,
-            sourceName: "Live Local Telemetry",
+            sourceName: "Local Mac",
             hosts: [host],
             quotas: [],
             lanes: []
         )
+    }
+
+    private func safeLocalHostName() -> String {
+        #if os(macOS)
+        if let localized = Host.current().localizedName?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !localized.isEmpty
+        {
+            return localized
+        }
+        return "This Mac"
+        #else
+        return "This Device"
+        #endif
     }
 
     private func sampleCPUPercent() -> Double {
@@ -77,27 +102,27 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info_data_t>.stride / MemoryLayout<integer_t>.stride)
         let kr = withUnsafeMutablePointer(to: &info) { ptr in
             ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, intPtr, &count)
+                host_statistics(hostPort, HOST_CPU_LOAD_INFO, intPtr, &count)
             }
         }
         guard kr == KERN_SUCCESS else {
             return min(100, sampleLoadAverage1m() * 12.0)
         }
 
-        let user = UInt64(info.cpu_ticks.0)
-        let system = UInt64(info.cpu_ticks.1)
-        let idle = UInt64(info.cpu_ticks.2)
-        let nice = UInt64(info.cpu_ticks.3)
+        let user = info.cpu_ticks.0
+        let system = info.cpu_ticks.1
+        let idle = info.cpu_ticks.2
+        let nice = info.cpu_ticks.3
 
         defer {
             previousCPUTicks = (user, system, idle, nice)
         }
 
         if let prev = previousCPUTicks {
-            let dUser = user &- prev.user
-            let dSys = system &- prev.system
-            let dIdle = idle &- prev.idle
-            let dNice = nice &- prev.nice
+            let dUser = UInt64(user &- prev.user)
+            let dSys = UInt64(system &- prev.system)
+            let dIdle = UInt64(idle &- prev.idle)
+            let dNice = UInt64(nice &- prev.nice)
             let total = dUser + dSys + dIdle + dNice
             if total > 0 {
                 let busy = Double(dUser + dSys + dNice)
@@ -111,9 +136,9 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
         if loadDerived > 0 {
             return min(100, max(0, loadDerived))
         }
-        let total = user + system + idle + nice
+        let total = UInt64(user) + UInt64(system) + UInt64(idle) + UInt64(nice)
         guard total > 0 else { return 0 }
-        return min(100, max(0, (Double(user + system + nice) / Double(total)) * 100))
+        return min(100, max(0, (Double(UInt64(user) + UInt64(system) + UInt64(nice)) / Double(total)) * 100))
     }
 
     private func sampleMemoryGB() -> (used: Double, total: Double) {
@@ -124,7 +149,7 @@ public actor LocalMacTelemetryProvider: TelemetryProvider {
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride)
         let kr = withUnsafeMutablePointer(to: &vmStats) { ptr in
             ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, intPtr, &count)
+                host_statistics64(hostPort, HOST_VM_INFO64, intPtr, &count)
             }
         }
         guard kr == KERN_SUCCESS else {

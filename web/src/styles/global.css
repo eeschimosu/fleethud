@@ -103,6 +103,26 @@ body {
   outline-offset: 3px;
 }
 
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 140ms var(--ease-out);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
 /* ---------- Type ---------- */
 .hero-title {
   font-size: clamp(2.875rem, 6.9vw, 6rem);
@@ -131,6 +151,14 @@ body {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.65;
+}
+
+:not(pre) > .code {
+  font-size: 0.9em;
+  padding: 0.1em 0.38em;
+  border-radius: 6px;
+  background-color: var(--surface-3);
+  color: var(--ink-1);
 }
 
 .strong {
@@ -198,6 +226,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  max-width: 100%;
   min-height: 48px;
   padding: 0 24px;
   border: 1px solid transparent;
@@ -211,6 +240,14 @@ body {
     background-color 180ms var(--ease-out),
     border-color 180ms var(--ease-out),
     transform 180ms var(--ease-out);
+}
+
+@media (max-width: 400px) {
+  .btn {
+    white-space: normal;
+    text-align: center;
+    padding-block: 8px;
+  }
 }
 
 .btn:active {
@@ -287,6 +324,13 @@ body {
   transition:
     background-color 160ms var(--ease-out),
     color 160ms var(--ease-out);
+}
+
+@media (pointer: coarse) {
+  .btn-sm,
+  .segmented > button {
+    min-height: 44px;
+  }
 }
 
 .segmented > button:hover {
@@ -556,7 +600,7 @@ body {
   transition: opacity 260ms var(--ease-out);
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (min-height: 720px) {
   .recorder {
     height: 300svh;
   }
@@ -585,7 +629,7 @@ body {
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1023px), (max-height: 719px) {
   .recorder-pin {
     padding-block: 4.5rem;
   }

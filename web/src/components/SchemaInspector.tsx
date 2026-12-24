@@ -8,6 +8,7 @@ const SAMPLES = {
   "cpuPercent": 68.0,
   "memoryUsedGB": 42.6, "memoryTotalGB": 64.0,
   "diskUsedGB": 340.0, "diskTotalGB": 1000.0,
+  "unitsState": "verified",
   "failedUnits": [],
   "backup": { "state": "fresh", "target": "borg-nas" }
 }`,
@@ -19,6 +20,7 @@ const SAMPLES = {
 } as const;
 
 type Endpoint = keyof typeof SAMPLES;
+const ENDPOINTS: readonly Endpoint[] = ["/v1/host", "/v1/health"];
 
 export default function SchemaInspector() {
   const [endpoint, setEndpoint] = useState<Endpoint>("/v1/host");
@@ -28,22 +30,47 @@ export default function SchemaInspector() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="strong">What it answers</h3>
         <div role="tablist" aria-label="Collector endpoint" className="segmented">
-          {(Object.keys(SAMPLES) as Endpoint[]).map((key) => (
+          {ENDPOINTS.map((key) => (
             <button
               key={key}
+              id={`schema-tab-${key.replaceAll("/", "-")}`}
               type="button"
               role="tab"
               aria-selected={endpoint === key}
+              aria-controls="schema-panel"
+              tabIndex={endpoint === key ? 0 : -1}
               onClick={() => setEndpoint(key)}
+              onKeyDown={(e) => {
+                const idx = ENDPOINTS.indexOf(endpoint);
+                let nextIdx: number | null = null;
+                if (e.key === "ArrowRight") nextIdx = (idx + 1) % ENDPOINTS.length;
+                else if (e.key === "ArrowLeft")
+                  nextIdx = (idx - 1 + ENDPOINTS.length) % ENDPOINTS.length;
+                else if (e.key === "Home") nextIdx = 0;
+                else if (e.key === "End") nextIdx = ENDPOINTS.length - 1;
+                if (nextIdx === null) return;
+                e.preventDefault();
+                setEndpoint(ENDPOINTS[nextIdx]);
+                const btns = e.currentTarget
+                  .closest('[role="tablist"]')
+                  ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                btns?.[nextIdx]?.focus();
+              }}
             >
               GET {key}
             </button>
           ))}
         </div>
       </div>
-      <pre className="code overflow-x-auto text-[var(--ink-2)]">
-        <code>{SAMPLES[endpoint]}</code>
-      </pre>
+      <div
+        id="schema-panel"
+        role="tabpanel"
+        aria-labelledby={`schema-tab-${endpoint.replaceAll("/", "-")}`}
+      >
+        <pre className="code overflow-x-auto text-[var(--ink-2)]">
+          <code>{SAMPLES[endpoint]}</code>
+        </pre>
+      </div>
     </div>
   );
 }

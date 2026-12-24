@@ -1,13 +1,19 @@
 import type { APIRoute } from "astro";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../../../db/schema";
-import { jsonResponse, requireSessionUser, unauthorizedResponse } from "../../../lib/session";
+import {
+  jsonResponse,
+  readJsonObject,
+  requireSessionUser,
+  unauthorizedResponse,
+} from "../../../lib/session";
 
 export const prerender = false;
 
 const ALLOWED_METRICS = new Set(["cpu", "ram", "disk", "swap", "quota"]);
 const ALLOWED_SEVERITIES = new Set(["warning", "critical"]);
+const MAX_RULES_PER_USER = 50;
 
 export const GET: APIRoute = async (context) => {
   const env = context.locals.runtime.env;
@@ -29,21 +35,14 @@ export const POST: APIRoute = async (context) => {
   const user = await requireSessionUser(env, context.request);
   if (!user) return unauthorizedResponse();
 
-  let body: {
-    name?: string;
-    metric?: string;
-    thresholdPercent?: number;
-    severity?: string;
-  };
-  try {
-    body = (await context.request.json()) as typeof body;
-  } catch {
-    return jsonResponse({ error: "Invalid JSON payload" }, 400);
-  }
+  const parsed = await readJsonObject(context.request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
-  const name = (body.name || "").trim();
-  const metric = (body.metric || "").trim().toLowerCase();
-  const severity = (body.severity || "warning").trim().toLowerCase();
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const metric = typeof body.metric === "string" ? body.metric.trim().toLowerCase() : "";
+  const severity =
+    typeof body.severity === "string" ? body.severity.trim().toLowerCase() : "warning";
   const threshold = Number(body.thresholdPercent);
 
   if (name.length < 2 || name.length > 80) {
@@ -59,6 +58,15 @@ export const POST: APIRoute = async (context) => {
     return jsonResponse({ error: "Threshold must be an integer between 10 and 100." }, 400);
   }
 
+  const db = drizzle(env.DB, { schema });
+  const existingCount = await db
+    .select({ total: count() })
+    .from(schema.alertRules)
+    .where(eq(schema.alertRules.userId, user.id));
+  if ((existingCount[0]?.total ?? 0) >= MAX_RULES_PER_USER) {
+    return jsonResponse({ error: `Rule limit reached (max ${MAX_RULES_PER_USER} rules).` }, 400);
+  }
+
   const newRule = {
     id: crypto.randomUUID(),
     userId: user.id,
@@ -70,7 +78,6 @@ export const POST: APIRoute = async (context) => {
     createdAt: Date.now(),
   };
 
-  const db = drizzle(env.DB, { schema });
   await db.insert(schema.alertRules).values(newRule);
   return jsonResponse({ rule: newRule }, 201);
 };
@@ -80,14 +87,11 @@ export const PATCH: APIRoute = async (context) => {
   const user = await requireSessionUser(env, context.request);
   if (!user) return unauthorizedResponse();
 
-  let body: { id?: string; enabled?: boolean };
-  try {
-    body = (await context.request.json()) as typeof body;
-  } catch {
-    return jsonResponse({ error: "Invalid JSON payload" }, 400);
-  }
+  const parsed = await readJsonObject(context.request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
-  const id = (body.id || "").trim();
+  const id = typeof body.id === "string" ? body.id.trim() : "";
   if (!id || typeof body.enabled !== "boolean") {
     return jsonResponse({ error: "id and boolean enabled are required." }, 400);
   }

@@ -1,8 +1,10 @@
 package collector
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
+	"io"
 	"math"
 	"net/http"
 	"os"
@@ -10,6 +12,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+)
+
+const (
+	maxBackupStatusBytes = 64 * 1024
+	sampleCacheTTL       = 2 * time.Second
 )
 
 type Config struct {
@@ -22,9 +29,13 @@ type Config struct {
 }
 
 type Collector struct {
-	cfg        Config
-	mu         sync.Mutex
-	cpuHistory []float64
+	cfg           Config
+	expectedHash  [32]byte
+	hasAuthToken  bool
+	mu            sync.Mutex
+	cpuHistory    []float64
+	cachedSample  *HostTelemetry
+	cachedAt      time.Time
 }
 
 func New(cfg Config) *Collector {
@@ -44,7 +55,12 @@ func New(cfg Config) *Collector {
 	if cfg.StaleBackupAfter <= 0 {
 		cfg.StaleBackupAfter = 24 * time.Hour
 	}
-	return &Collector{cfg: cfg}
+	c := &Collector{cfg: cfg}
+	if cfg.BearerToken != "" {
+		c.hasAuthToken = true
+		c.expectedHash = sha256.Sum256([]byte("Bearer " + cfg.BearerToken))
+	}
+	return c
 }
 
 func (c *Collector) Sample(now time.Time) HostTelemetry {
@@ -67,6 +83,10 @@ func (c *Collector) Sample(now time.Time) HostTelemetry {
 	if failed == nil {
 		failed = []SystemUnitStatus{}
 	}
+	unitsState := metrics.UnitsState
+	if unitsState == "" {
+		unitsState = "unsupported"
+	}
 
 	backup := c.readBackupStatus(now)
 	reachability := "online"
@@ -81,7 +101,7 @@ func (c *Collector) Sample(now time.Time) HostTelemetry {
 		OS:              metrics.OSLabel,
 		Arch:            runtime.GOARCH,
 		Reachability:    reachability,
-		LastSeenAt:      now.UTC(),
+		LastSeenAt:      now.UTC().Truncate(time.Second),
 		UptimeSeconds:   metrics.UptimeSeconds,
 		CPUPercent:      round1(metrics.CPUPercent),
 		LoadAverage1m:   round2(metrics.LoadAverage1m),
@@ -91,11 +111,30 @@ func (c *Collector) Sample(now time.Time) HostTelemetry {
 		SwapTotalGB:     round2(metrics.SwapTotalGB),
 		DiskUsedGB:      round1(metrics.DiskUsedGB),
 		DiskTotalGB:     round1(metrics.DiskTotalGB),
+		UnitsState:      unitsState,
 		FailedUnits:     failed,
 		Backup:          backup,
 		ActiveLaneCount: 0,
 		CPUHistory:      history,
 	}
+}
+
+func (c *Collector) cachedOrFreshSample(now time.Time) HostTelemetry {
+	c.mu.Lock()
+	if c.cachedSample != nil && now.Sub(c.cachedAt) < sampleCacheTTL {
+		s := *c.cachedSample
+		c.mu.Unlock()
+		return s
+	}
+	c.mu.Unlock()
+
+	fresh := c.Sample(now)
+	c.mu.Lock()
+	copySample := fresh
+	c.cachedSample = &copySample
+	c.cachedAt = now
+	c.mu.Unlock()
+	return fresh
 }
 
 type backupStatusPayload struct {
@@ -108,9 +147,19 @@ func (c *Collector) readBackupStatus(now time.Time) BackupTelemetry {
 	if c.cfg.BackupStatusFile == "" {
 		return BackupTelemetry{State: "unknown", Target: "unconfigured"}
 	}
-	raw, err := os.ReadFile(c.cfg.BackupStatusFile)
+	info, err := os.Stat(c.cfg.BackupStatusFile)
+	if err != nil || !info.Mode().IsRegular() {
+		return BackupTelemetry{State: "unknown", Target: "status file unavailable"}
+	}
+	f, err := os.Open(c.cfg.BackupStatusFile)
 	if err != nil {
 		return BackupTelemetry{State: "unknown", Target: "status file unavailable"}
+	}
+	defer f.Close()
+
+	raw, err := io.ReadAll(io.LimitReader(f, maxBackupStatusBytes+1))
+	if err != nil || len(raw) > maxBackupStatusBytes {
+		return BackupTelemetry{State: "unknown", Target: "status file oversized"}
 	}
 	var payload backupStatusPayload
 	if err := json.Unmarshal(raw, &payload); err != nil {
@@ -120,16 +169,25 @@ func (c *Collector) readBackupStatus(now time.Time) BackupTelemetry {
 	if target == "" {
 		target = "backup"
 	}
-	if payload.Failed {
-		return BackupTelemetry{State: "failed", LastSuccessAt: payload.LastSuccessAt, Target: target}
+	var normalizedTime *time.Time
+	if payload.LastSuccessAt != nil {
+		t := payload.LastSuccessAt.UTC().Truncate(time.Second)
+		normalizedTime = &t
 	}
-	if payload.LastSuccessAt == nil {
+	if payload.Failed {
+		return BackupTelemetry{State: "failed", LastSuccessAt: normalizedTime, Target: target}
+	}
+	if normalizedTime == nil {
 		return BackupTelemetry{State: "unknown", Target: target}
 	}
-	if now.Sub(*payload.LastSuccessAt) > c.cfg.StaleBackupAfter {
-		return BackupTelemetry{State: "stale", LastSuccessAt: payload.LastSuccessAt, Target: target}
+	// Reject implausible future backup timestamps (>5 minutes ahead of clock)
+	if normalizedTime.After(now.Add(5 * time.Minute)) {
+		return BackupTelemetry{State: "unknown", LastSuccessAt: normalizedTime, Target: target}
 	}
-	return BackupTelemetry{State: "fresh", LastSuccessAt: payload.LastSuccessAt, Target: target}
+	if now.Sub(*normalizedTime) > c.cfg.StaleBackupAfter {
+		return BackupTelemetry{State: "stale", LastSuccessAt: normalizedTime, Target: target}
+	}
+	return BackupTelemetry{State: "fresh", LastSuccessAt: normalizedTime, Target: target}
 }
 
 func (c *Collector) Handler() http.Handler {
@@ -142,14 +200,14 @@ func (c *Collector) Handler() http.Handler {
 			Status:    "ok",
 			HostID:    c.cfg.HostID,
 			ReadOnly:  true,
-			Timestamp: time.Now().UTC(),
+			Timestamp: time.Now().UTC().Truncate(time.Second),
 		})
 	})
 	mux.HandleFunc("/v1/host", func(w http.ResponseWriter, r *http.Request) {
 		if !c.allowReadOnlyRequest(w, r) {
 			return
 		}
-		writeJSON(w, http.StatusOK, c.Sample(time.Now()))
+		writeJSON(w, http.StatusOK, c.cachedOrFreshSample(time.Now()))
 	})
 	return mux
 }
@@ -162,10 +220,9 @@ func (c *Collector) allowReadOnlyRequest(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "read-only telemetry endpoint", http.StatusMethodNotAllowed)
 		return false
 	}
-	if c.cfg.BearerToken != "" {
-		expected := "Bearer " + c.cfg.BearerToken
-		got := r.Header.Get("Authorization")
-		if len(got) != len(expected) || subtle.ConstantTimeCompare([]byte(got), []byte(expected)) != 1 {
+	if c.hasAuthToken {
+		gotHash := sha256.Sum256([]byte(r.Header.Get("Authorization")))
+		if subtle.ConstantTimeCompare(gotHash[:], c.expectedHash[:]) != 1 {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return false
 		}

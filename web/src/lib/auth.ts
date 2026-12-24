@@ -9,6 +9,8 @@ import { sendEmail } from "./email/send";
 export interface AuthRuntimeEnv {
   DB: D1Database;
   BETTER_AUTH_SECRET?: string;
+  ALLOW_MAGIC_PREVIEW?: string;
+  EXTRA_TRUSTED_ORIGINS?: string;
   MAIL_RELAY_URL?: string;
   MAIL_RELAY_SECRET?: string;
   EMAIL_FROM?: string;
@@ -43,6 +45,29 @@ export function createAuth(env: AuthRuntimeEnv, request: Request) {
 
   const db = drizzle(env.DB, { schema });
 
+  const extraOrigins = (env.EXTRA_TRUSTED_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const trustedOrigins = Array.from(
+    new Set(
+      isLocal
+        ? [
+            originUrl.origin,
+            ...extraOrigins,
+            "https://fleethud.iglustar.io",
+            "http://fleethud.iglustar.io",
+            "http://127.0.0.1:4321",
+            "http://localhost:4321",
+            "http://127.0.0.1:8787",
+            "http://localhost:8787",
+            "http://127.0.0.1:8791",
+            "http://localhost:8791",
+          ]
+        : [originUrl.origin, "https://fleethud.ichim.me", ...extraOrigins],
+    ),
+  );
+
   return betterAuth({
     appName: "FleetHUD",
     baseURL: originUrl.origin,
@@ -51,26 +76,12 @@ export function createAuth(env: AuthRuntimeEnv, request: Request) {
       provider: "sqlite",
       schema,
     }),
-    trustedOrigins: isLocal
-      ? [
-          "https://fleethud.iglustar.io",
-          "https://fleethud.ichim.me",
-          "https://fleethud.app",
-          "http://fleethud.iglustar.io",
-          "http://fleethud.ichim.me",
-          "http://127.0.0.1:4321",
-          "http://localhost:4321",
-          "http://127.0.0.1:8787",
-          "http://localhost:8787",
-          "http://127.0.0.1:8791",
-          "http://localhost:8791",
-        ]
-      : [
-          "https://fleethud.iglustar.io",
-          "https://fleethud.ichim.me",
-          "https://fleethud.app",
-          originUrl.origin,
-        ],
+    trustedOrigins,
+    user: {
+      deleteUser: {
+        enabled: true,
+      },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
@@ -96,14 +107,19 @@ export function createAuth(env: AuthRuntimeEnv, request: Request) {
             to: normalized,
             subject: "Your FleetHUD sign-in link",
             text: `Sign in to FleetHUD Cloud Console: ${url}\n\nThis link expires in 10 minutes.`,
-            html: `<div style="font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#F5EBD8;color:#1A1614;padding:24px;border-radius:12px;">
-              <h2 style="margin:0 0 12px;">Sign in to FleetHUD</h2>
-              <p style="margin:0 0 18px;color:#3D2E25;">Click below to open your FleetHUD Cloud Sync Console. This link expires in 10 minutes.</p>
-              <a href="${url}" style="display:inline-block;background:#D97757;color:#FFFDF8;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">Open FleetHUD Console</a>
+            html: `<div style="font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#F4F1EA;color:#1B1916;padding:24px;border-radius:12px;">
+              <h2 style="margin:0 0 12px;color:#1B1916;">Sign in to FleetHUD</h2>
+              <p style="margin:0 0 18px;color:#45403A;">Click below to open your FleetHUD Cloud Console. This link expires in 10 minutes.</p>
+              <a href="${url}" style="display:inline-block;background:#B4492B;color:#FFFFFF;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">Open FleetHUD Console</a>
             </div>`,
           });
 
           if (result.previewFallback) {
+            if (env.ALLOW_MAGIC_PREVIEW !== "1") {
+              throw new Error(
+                "Magic-link email delivery is not configured on this server. Sign in with password or passkey.",
+              );
+            }
             const now = Date.now();
             await db
               .insert(schema.magicLinkPreviews)
@@ -121,6 +137,8 @@ export function createAuth(env: AuthRuntimeEnv, request: Request) {
                   expiresAt: now + 10 * 60 * 1000,
                 },
               });
+          } else if (!result.ok) {
+            throw new Error(result.error || "Unable to send magic sign-in email.");
           }
         },
       }),

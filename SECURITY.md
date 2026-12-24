@@ -17,7 +17,7 @@ FleetHUD is engineered to observe developer machines safely without creating a r
 - **Read-only Go collector (`fleethud-agent`):** Exposes only `GET /v1/health` and `GET /v1/host`, rejects non-GET methods with `HTTP 405`, requires no root privileges, runs zero shell mutations, and uses constant-time Bearer token verification (`FLEETHUD_AGENT_TOKEN`) when configured.
 - **Native Darwin collector (`LocalMacTelemetryProvider`):** Reads local macOS vitals via native `mach` / `sysctl` / `FileManager` APIs with zero subprocess shell invocations.
 - **Transport & Keychain hygiene:** Non-loopback collector endpoints require `https://` (`http://` is restricted to `127.0.0.1` / `localhost`). Redirect credential forwarding is blocked. Bearer tokens are stored in Apple Keychain (`Security.framework`) and hashed with SHA-256 in Cloudflare D1 — never persisted in `UserDefaults` or plaintext config files.
-- **Strict API & MCP isolation:** All `/api/fleet/*` routes and the private `get_fleet_snapshot` MCP tool enforce authenticated Better Auth session cookies or Keychain Bearer tokens (`HTTP 401` otherwise), tenant-scoped D1 queries, edge sliding-window rate limits, and 32 KiB request body caps.
+- **Strict API & MCP isolation:** All `/api/fleet/*` routes and the private `get_fleet_snapshot` MCP tool enforce authenticated Better Auth session cookies or Keychain Bearer tokens (`HTTP 401` otherwise), tenant-scoped D1 queries, fixed-window edge rate limits, and 32 KiB request body caps.
 
 ## Reporting a Vulnerability
 
@@ -37,4 +37,4 @@ Please include:
 
 ## Out of Scope
 - Synthetic demo data in `fleetFixtures.ts` and `MockFleetProvider` (all demo hostnames, thread IDs, and quota figures are fictional).
-- Localhost-only magic-link preview endpoints (strictly blocked with `HTTP 403` on non-localhost hosts in production).
+- Local-dev-only magic-link preview endpoints (strictly gated on explicit server env `ALLOW_MAGIC_PREVIEW=1`, returning `HTTP 403` in production regardless of request headers).

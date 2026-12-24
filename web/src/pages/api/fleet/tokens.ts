@@ -1,16 +1,19 @@
 import type { APIRoute } from "astro";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../../../db/schema";
 import {
   generateFleetToken,
   jsonResponse,
+  readJsonObject,
   requireSessionUser,
   sha256Hex,
   unauthorizedResponse,
 } from "../../../lib/session";
 
 export const prerender = false;
+
+const MAX_TOKENS_PER_USER = 25;
 
 export const GET: APIRoute = async (context) => {
   const env = context.locals.runtime.env;
@@ -38,16 +41,25 @@ export const POST: APIRoute = async (context) => {
   const user = await requireSessionUser(env, context.request);
   if (!user) return unauthorizedResponse();
 
-  let body: { label?: string } = {};
-  try {
-    body = (await context.request.json()) as { label?: string };
-  } catch {
-    return jsonResponse({ error: "Invalid JSON payload" }, 400);
-  }
+  const parsed = await readJsonObject(context.request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
-  const label = (body.label || "MacBook Keychain").trim().slice(0, 64);
+  const label =
+    typeof body.label === "string" && body.label.trim()
+      ? body.label.trim().slice(0, 64)
+      : "MacBook Keychain";
   if (label.length < 2) {
     return jsonResponse({ error: "Token label must be at least 2 characters." }, 400);
+  }
+
+  const db = drizzle(env.DB, { schema });
+  const existingCount = await db
+    .select({ total: count() })
+    .from(schema.apiTokens)
+    .where(eq(schema.apiTokens.userId, user.id));
+  if ((existingCount[0]?.total ?? 0) >= MAX_TOKENS_PER_USER) {
+    return jsonResponse({ error: `Token limit reached (max ${MAX_TOKENS_PER_USER} tokens).` }, 400);
   }
 
   const { rawToken, prefix } = generateFleetToken();
@@ -55,7 +67,6 @@ export const POST: APIRoute = async (context) => {
   const id = crypto.randomUUID();
   const createdAt = Date.now();
 
-  const db = drizzle(env.DB, { schema });
   await db.insert(schema.apiTokens).values({
     id,
     userId: user.id,

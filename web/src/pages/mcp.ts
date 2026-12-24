@@ -3,7 +3,12 @@ import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { FLEET_SCENARIOS, type ScenarioKey } from "../data/fleetFixtures";
 import * as schema from "../db/schema";
-import { jsonResponse, requireSessionOrBearerUser } from "../lib/session";
+import {
+  jsonResponse,
+  readJsonObject,
+  requireSessionOrBearerUser,
+  wholeSecondISO,
+} from "../lib/session";
 import { siteUrl } from "../lib/site";
 
 export const prerender = false;
@@ -186,17 +191,14 @@ export const GET: APIRoute = () =>
   });
 
 export const POST: APIRoute = async (context) => {
-  const contentLength = Number(context.request.headers.get("content-length") || "0");
-  if (contentLength > 65_536) {
-    return rpcError(null, -32600, "Request body exceeds 64 KiB limit.", 413);
-  }
-
-  let body: JsonRpcRequest;
-  try {
-    body = (await context.request.json()) as JsonRpcRequest;
-  } catch {
+  const parsed = await readJsonObject(context.request, 65_536);
+  if (!parsed.ok) {
+    if (parsed.response.status === 413) {
+      return rpcError(null, -32600, "Request body exceeds 64 KiB limit.", 413);
+    }
     return rpcError(null, -32700, "Invalid JSON payload.", 400);
   }
+  const body = parsed.data as JsonRpcRequest;
 
   if (body.jsonrpc !== "2.0" || typeof body.method !== "string") {
     return rpcError(body.id, -32600, "Invalid JSON-RPC 2.0 request.", 400);
@@ -303,10 +305,23 @@ export const POST: APIRoute = async (context) => {
 
         const payload = {
           schemaVersion: 1,
-          generatedAt: new Date().toISOString(),
+          generatedAt: wholeSecondISO(Date.now()),
           sourceName: `FleetHUD Cloud (${user.email})`,
           hostCount: hosts.length,
-          hosts,
+          hosts: hosts.map((h) => ({
+            id: h.id,
+            name: h.name,
+            role: h.role,
+            os: h.os,
+            arch: h.arch,
+            reachability: h.lastSeenAt > 0 ? h.reachability : "offline",
+            awaitingFirstReading: h.lastSeenAt === 0,
+            lastSeenAt: h.lastSeenAt > 0 ? wholeSecondISO(h.lastSeenAt) : null,
+            cpuPercent: h.lastSeenAt > 0 ? h.cpuPercent : null,
+            ramPercent: h.lastSeenAt > 0 ? h.ramPercent : null,
+            diskPercent: h.lastSeenAt > 0 ? h.diskPercent : null,
+            backupState: h.lastSeenAt > 0 ? h.backupState : "unknown",
+          })),
         };
         return rpcOk(body.id, {
           content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],

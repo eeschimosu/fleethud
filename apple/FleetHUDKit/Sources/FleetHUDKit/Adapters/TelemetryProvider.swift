@@ -6,7 +6,8 @@ public protocol TelemetryProvider: Sendable {
 
 public enum TelemetryProviderError: LocalizedError, Sendable {
     case invalidEndpoint(String)
-    case insecureTransport(String)
+    case insecureTransport(String, hasToken: Bool)
+    case responseTooLarge(Int)
     case unexpectedStatusCode(Int)
     case decodingFailed(String)
     case unreachable(String)
@@ -14,7 +15,11 @@ public enum TelemetryProviderError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .invalidEndpoint(let value): "Invalid collector URL: \(value)"
-        case .insecureTransport(let host): "Refusing to send Bearer credentials over plain HTTP to remote host \(host). Use https://."
+        case .insecureTransport(let host, let hasToken):
+            hasToken
+                ? "Refusing to send Bearer credentials over plain HTTP to \(host). Use https:// (or tailscale serve / --tls-cert)."
+                : "Refusing plain HTTP to remote host \(host). Use https:// (or tailscale serve / --tls-cert); plain HTTP is allowed on localhost only."
+        case .responseTooLarge(let bytes): "Collector response exceeded limit (\(bytes) bytes)."
         case .unexpectedStatusCode(let code): "Collector returned HTTP \(code)"
         case .decodingFailed(let detail): "Telemetry payload could not be decoded: \(detail)"
         case .unreachable(let detail): "Collector unreachable: \(detail)"
@@ -75,12 +80,11 @@ public struct HTTPJSONTelemetryProvider: TelemetryProvider {
             throw TelemetryProviderError.invalidEndpoint(url.absoluteString)
         }
         if scheme == "http" && !isLoopbackHost(host) {
-            if hasBearerToken {
-                throw TelemetryProviderError.insecureTransport(host)
-            }
-            throw TelemetryProviderError.insecureTransport(host)
+            throw TelemetryProviderError.insecureTransport(host, hasToken: hasBearerToken)
         }
     }
+
+    public static let maxResponseBytes = 4 * 1024 * 1024
 
     public func fetchSnapshot() async throws -> FleetSnapshot {
         let hasToken = !(bearerToken?.isEmpty ?? true)
@@ -104,32 +108,57 @@ public struct HTTPJSONTelemetryProvider: TelemetryProvider {
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw TelemetryProviderError.unexpectedStatusCode(http.statusCode)
         }
-
-        let decoder = Self.makeDecoder()
-        if let snapshot = try? decoder.decode(FleetSnapshot.self, from: data) {
-            return snapshot
+        if data.count > Self.maxResponseBytes {
+            throw TelemetryProviderError.responseTooLarge(data.count)
         }
 
-        // Also accept a single-host JSON payload directly from `fleethud-agent /v1/host`
+        let decoder = Self.makeDecoder()
         do {
-            let host = try decoder.decode(HostTelemetry.self, from: data)
-            return FleetSnapshot(
-                schemaVersion: 1,
-                generatedAt: .now,
-                sourceName: "Agent (\(host.name))",
-                hosts: [host],
-                quotas: [],
-                lanes: []
-            )
-        } catch {
-            throw TelemetryProviderError.decodingFailed(error.localizedDescription)
+            return try decoder.decode(FleetSnapshot.self, from: data)
+        } catch let snapshotError {
+            // Also accept a single-host JSON payload directly from `fleethud-agent /v1/host`
+            do {
+                let host = try decoder.decode(HostTelemetry.self, from: data)
+                return FleetSnapshot(
+                    schemaVersion: 1,
+                    generatedAt: .now,
+                    sourceName: "Agent (\(host.name))",
+                    hosts: [host],
+                    quotas: [],
+                    lanes: []
+                )
+            } catch {
+                throw TelemetryProviderError.decodingFailed(snapshotError.localizedDescription)
+            }
         }
     }
 
     public static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { dec in
+            let container = try dec.singleValueContainer()
+            let raw = try container.decode(String.self)
+            if let date = parseISO8601Date(raw) {
+                return date
+            }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Expected ISO-8601 date string, got \(raw)"
+            )
+        }
         return decoder
+    }
+
+    /// Accepts both fractional-second and whole-second ISO-8601 dates across iOS 18+ and macOS 15+.
+    public static func parseISO8601Date(_ raw: String) -> Date? {
+        let withFractional = ISO8601DateFormatter()
+        withFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = withFractional.date(from: raw) {
+            return date
+        }
+        let wholeSeconds = ISO8601DateFormatter()
+        wholeSeconds.formatOptions = [.withInternetDateTime]
+        return wholeSeconds.date(from: raw)
     }
 }
 

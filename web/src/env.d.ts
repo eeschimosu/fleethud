@@ -3,6 +3,8 @@
 interface AppEnv {
   DB: D1Database;
   BETTER_AUTH_SECRET?: string;
+  ALLOW_MAGIC_PREVIEW?: string;
+  EXTRA_TRUSTED_ORIGINS?: string;
   MAIL_RELAY_URL?: string;
   MAIL_RELAY_SECRET?: string;
   EMAIL_FROM?: string;

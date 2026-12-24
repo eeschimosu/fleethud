@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { clamp, pinProgress, onFrame, range } from "../lib/scroll-engine";
+import { clamp, pinProgress, range } from "../lib/scroll-engine";
 import { MenuBarGlyph } from "./Meter";
 
 /**
@@ -128,7 +128,8 @@ export default function NightRecorder() {
     const [quota] = all("quota");
     const [reset] = all("reset");
     const [hosts] = all("hosts");
-    const pinned = window.matchMedia("(min-width: 1024px)");
+    const [lockDate] = all("lockdate");
+    const pinned = window.matchMedia("(min-width: 1024px) and (min-height: 720px)");
     root.dataset.live = "";
 
     let last = -1;
@@ -147,24 +148,43 @@ export default function NightRecorder() {
       captions.forEach((el, i) => (el.dataset.on = String(i === beat)));
       notes.forEach((el) => (el.dataset.on = String(minute >= Number(el.dataset.note))));
       clocks.forEach((el) => setText(el, clock(minute)));
+      setText(lockDate, START + minute >= 1440 ? "Wednesday 23 December" : "Tuesday 22 December");
       setText(quota, readout(CHANNELS[1], minute));
       setText(reset, resetLabel(minute));
       setText(hosts, minute >= OFFLINE_AT ? "3/4 online" : "4/4 online");
     };
 
-    return onFrame(() => {
+    const measureAndRender = () => {
       let p: number;
       if (pinned.matches) {
         p = range(pinProgress(root).p, 0.04, 0.9);
       } else {
-        // Unpinned on small screens: the chart draws itself while it crosses the viewport
+        // Unpinned on small or short viewports: chart draws itself while crossing the viewport
         const rect = paper.getBoundingClientRect();
         p = range(window.innerHeight * 0.85 - rect.top, 0, window.innerHeight * 0.62);
       }
       if (Math.abs(p - last) < 0.0002) return;
       last = p;
       render(p);
-    });
+    };
+
+    let rafId = 0;
+    const schedule = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        measureAndRender();
+      });
+    };
+
+    measureAndRender();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
@@ -177,6 +197,13 @@ export default function NightRecorder() {
               {BEATS.map((beat) => (
                 <li key={beat.time} data-caption className="night-caption lg:min-h-[4.8em]">
                   <span className="strong">{beat.time}</span> {beat.text}
+                </li>
+              ))}
+            </ol>
+            <ol className="sr-only" aria-label="Full overnight timeline">
+              {BEATS.map((beat) => (
+                <li key={`sr-${beat.time}`}>
+                  {beat.time}: {beat.text}
                 </li>
               ))}
             </ol>
@@ -267,8 +294,8 @@ export default function NightRecorder() {
 
             {/* The same minute on an iPhone Lock Screen */}
             <div className="lock mx-auto w-full max-w-[330px] p-4 pb-5 lg:col-span-4">
-              <p className="sm pt-3 text-center font-semibold text-[var(--ink-1)]">
-                Tuesday 22 December
+              <p data-lockdate className="sm pt-3 text-center font-semibold text-[var(--ink-1)]">
+                Wednesday 23 December
               </p>
               <p
                 data-clock

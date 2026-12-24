@@ -28,6 +28,7 @@ web/test-results/
 web/playwright-report/
 .env
 .env.*
+.dev.vars
 !.env.example
 
 # Misc

@@ -1,19 +1,28 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function AgentInstallCard({ installUrl }: { installUrl: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "fallback">("idle");
+  const codeRef = useRef<HTMLElement>(null);
 
   const command = `curl -fsSL ${installUrl} | sh
-FLEETHUD_AGENT_TOKEN="$TOKEN" fleethud-agent \\
-  --listen 127.0.0.1:9420 --role "Agent Runner"`;
+export FLEETHUD_AGENT_TOKEN="$(openssl rand -hex 24)"
+fleethud-agent --listen 127.0.0.1:9420 --role "Agent Runner"`;
 
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(command);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2000);
     } catch {
-      setCopied(false);
+      if (codeRef.current && typeof window !== "undefined") {
+        const range = document.createRange();
+        range.selectNodeContents(codeRef.current);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      setCopyState("fallback");
+      setTimeout(() => setCopyState("idle"), 3000);
     }
   }
 
@@ -22,11 +31,15 @@ FLEETHUD_AGENT_TOKEN="$TOKEN" fleethud-agent \\
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="strong">Install on each machine</h3>
         <button type="button" onClick={handleCopy} className="btn btn-plain btn-sm">
-          {copied ? "Copied" : "Copy command"}
+          {copyState === "copied"
+            ? "Copied"
+            : copyState === "fallback"
+              ? "Press ⌘C to copy"
+              : "Copy command"}
         </button>
       </div>
       <pre className="code overflow-x-auto text-[var(--ink-2)]">
-        <code>{command}</code>
+        <code ref={codeRef}>{command}</code>
       </pre>
       <p className="sm mt-4 text-[var(--ink-3)]">
         Builds from source with Go 1.24 or later. Open-source (MIT) and read-only by construction.

@@ -3,17 +3,20 @@ import SwiftUI
 public struct HostDetailView: View {
     public let host: HostTelemetry
     public let lanes: [AgentLane]
+    public let rules: AlertRuleSet
     public let onOpenT3: (AgentLane) -> Void
     public let onDismiss: () -> Void
 
     public init(
         host: HostTelemetry,
         lanes: [AgentLane],
+        rules: AlertRuleSet = .default,
         onOpenT3: @escaping (AgentLane) -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.host = host
         self.lanes = lanes
+        self.rules = rules
         self.onOpenT3 = onOpenT3
         self.onDismiss = onDismiss
     }
@@ -46,13 +49,17 @@ public struct HostDetailView: View {
                     Button("Done", action: onDismiss)
                         .fontWeight(.semibold)
                         .foregroundStyle(SiennaTheme.accentText)
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 560)
+        #endif
     }
 
     private var headerCard: some View {
-        let severity = host.severity()
+        let severity = host.severity(rules: rules)
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 TelemetryLED(color: SiennaTheme.fill(for: severity), size: 9, pulse: host.reachability == .online)
@@ -65,10 +72,10 @@ public struct HostDetailView: View {
                     .foregroundStyle(SiennaTheme.inkSecondary)
             }
 
-            HStack(spacing: 16) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 10) {
                 statBlock(title: "Role", value: host.role)
                 statBlock(title: "Uptime", value: host.reachability == .offline ? "Offline" : host.formattedUptime)
-                statBlock(title: "Load 1m", value: String(format: "%.2f", host.loadAverage1m))
+                statBlock(title: "Load 1m", value: host.reachability == .offline ? "—" : String(format: "%.2f", host.loadAverage1m))
                 statBlock(title: "Last seen", value: host.lastSeenAt.formatted(.relative(presentation: .numeric)))
             }
         }
@@ -99,25 +106,39 @@ public struct HostDetailView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(SiennaTheme.inkPrimary)
                 Spacer()
-                SparklineView(points: host.cpuHistory, tint: SiennaTheme.accent)
+                SparklineView(points: host.cpuHistory, tint: SiennaTheme.fill(for: host.severity(rules: rules)))
                     .frame(width: 90, height: 24)
             }
 
-            resourceRow(title: "CPU utilization", detail: "\(Int(host.cpuPercent.rounded()))%", percent: host.cpuPercent)
+            resourceRow(
+                title: "CPU utilization",
+                detail: "\(Int(host.cpuPercent.rounded()))%",
+                percent: host.cpuPercent,
+                tint: SiennaTheme.fill(for: rules.severity(forCPU: host.cpuPercent))
+            )
             resourceRow(
                 title: "Memory",
-                detail: String(format: "%.1f / %.0f GB (%d%%)", host.memoryUsedGB, host.memoryTotalGB, Int(host.memoryPercent.rounded())),
-                percent: host.memoryPercent
+                detail: host.memoryTotalGB > 0
+                    ? String(format: "%.1f / %.0f GB (%d%%)", host.memoryUsedGB, host.memoryTotalGB, Int(host.memoryPercent.rounded()))
+                    : "—",
+                percent: host.memoryPercent,
+                tint: SiennaTheme.fill(for: rules.severity(forRAM: host.memoryPercent))
             )
             resourceRow(
                 title: "Swap",
-                detail: String(format: "%.1f / %.0f GB (%d%%)", host.swapUsedGB, host.swapTotalGB, Int(host.swapPercent.rounded())),
-                percent: host.swapPercent
+                detail: host.swapTotalGB > 0
+                    ? String(format: "%.1f / %.0f GB (%d%%)", host.swapUsedGB, host.swapTotalGB, Int(host.swapPercent.rounded()))
+                    : "0 / 0 GB",
+                percent: host.swapPercent,
+                tint: SiennaTheme.fill(for: rules.severity(forSwap: host.swapPercent))
             )
             resourceRow(
                 title: "Disk",
-                detail: String(format: "%.0f / %.0f GB (%d%%)", host.diskUsedGB, host.diskTotalGB, Int(host.diskPercent.rounded())),
-                percent: host.diskPercent
+                detail: host.diskTotalGB > 0
+                    ? String(format: "%.0f / %.0f GB (%d%%)", host.diskUsedGB, host.diskTotalGB, Int(host.diskPercent.rounded()))
+                    : "—",
+                percent: host.diskPercent,
+                tint: SiennaTheme.fill(for: rules.severity(forDisk: host.diskPercent))
             )
         }
         .padding(14)
@@ -125,29 +146,38 @@ public struct HostDetailView: View {
     }
 
     private var unitsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let statusText: String = {
+            if host.reachability == .offline || host.unitsState == .unavailable { return "Unverified" }
+            if host.unitsState == .unsupported { return "Not monitored" }
+            return host.failedUnits.isEmpty ? "0 failed" : "\(host.failedUnits.count) failed"
+        }()
+
+        let statusColor: Color = {
+            if host.reachability == .offline || host.unitsState != .verified { return SiennaTheme.inkSecondary }
+            return host.failedUnits.isEmpty ? SiennaTheme.sage : SiennaTheme.crimson
+        }()
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Services & daemons")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(SiennaTheme.inkPrimary)
                 Spacer()
-                Text(
-                    host.reachability == .offline ? "Unverified" :
-                    host.failedUnits.isEmpty ? "0 failed" : "\(host.failedUnits.count) failed"
-                )
+                Text(statusText)
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(
-                        host.reachability == .offline ? SiennaTheme.inkSecondary :
-                        host.failedUnits.isEmpty ? SiennaTheme.sage : SiennaTheme.crimson
-                    )
+                    .foregroundStyle(statusColor)
             }
 
-            if host.reachability == .offline {
-                Label("Unit health cannot be verified while this host is unreachable.", systemImage: "questionmark.circle")
+            if host.reachability == .offline || host.unitsState == .unavailable {
+                Label("Unit health cannot be verified while this collector is unreachable or systemd is unavailable.", systemImage: "questionmark.circle")
+                    .font(.caption)
+                    .foregroundStyle(SiennaTheme.inkSecondary)
+            } else if host.unitsState == .unsupported {
+                Label("Service unit inspection is not monitored on local Darwin telemetry.", systemImage: "info.circle")
                     .font(.caption)
                     .foregroundStyle(SiennaTheme.inkSecondary)
             } else if host.failedUnits.isEmpty {
-                Label("All monitored systemd / launchd units are healthy.", systemImage: "checkmark.seal.fill")
+                Label("All monitored systemd units are healthy.", systemImage: "checkmark.seal.fill")
                     .font(.caption)
                     .foregroundStyle(SiennaTheme.inkSecondary)
             } else {
@@ -222,7 +252,7 @@ public struct HostDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func resourceRow(title: String, detail: String, percent: Double) -> some View {
+    private func resourceRow(title: String, detail: String, percent: Double, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(title)
@@ -234,7 +264,7 @@ public struct HostDetailView: View {
                     .monospacedDigit()
                     .foregroundStyle(SiennaTheme.inkPrimary)
             }
-            SegmentedMeterBar(percent: percent, segments: 20, height: 7)
+            SegmentedMeterBar(percent: percent, segments: 20, tint: tint, height: 7, decorative: true)
         }
     }
 }

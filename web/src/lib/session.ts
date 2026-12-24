@@ -10,6 +10,68 @@ export interface AuthenticatedUser {
   authMethod: "session" | "bearer";
 }
 
+const MAX_JSON_BODY_BYTES = 32_768;
+const TOKEN_LAST_USED_THROTTLE_MS = 5 * 60 * 1000;
+
+export function wholeSecondISO(ms: number): string {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/**
+ * Safely reads a bounded JSON object body (works even for chunked requests without Content-Length).
+ * Rejects oversized bodies (413) and null/array/primitive JSON payloads (400).
+ */
+export async function readJsonObject(
+  request: Request,
+  maxBytes = MAX_JSON_BODY_BYTES,
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: Response }> {
+  const reader = request.body?.getReader();
+  let text = "";
+  if (reader) {
+    const decoder = new TextDecoder();
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return {
+          ok: false,
+          response: jsonResponse(
+            { error: `Request body exceeds ${Math.floor(maxBytes / 1024)} KiB limit.` },
+            413,
+          ),
+        };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  } else {
+    text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+      return {
+        ok: false,
+        response: jsonResponse(
+          { error: `Request body exceeds ${Math.floor(maxBytes / 1024)} KiB limit.` },
+          413,
+        ),
+      };
+    }
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, response: jsonResponse({ error: "Invalid JSON payload" }, 400) };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, response: jsonResponse({ error: "JSON body must be an object." }, 400) };
+  }
+  return { ok: true, data: parsed as Record<string, unknown> };
+}
+
 export async function sha256Hex(input: string): Promise<string> {
   const bytes = new TextEncoder().encode(input);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -68,6 +130,7 @@ export async function requireSessionOrBearerUser(
   const rows = await db
     .select({
       tokenId: schema.apiTokens.id,
+      lastUsedAt: schema.apiTokens.lastUsedAt,
       userId: schema.user.id,
       email: schema.user.email,
       name: schema.user.name,
@@ -82,10 +145,13 @@ export async function requireSessionOrBearerUser(
     return null;
   }
 
-  await db
-    .update(schema.apiTokens)
-    .set({ lastUsedAt: Date.now() })
-    .where(eq(schema.apiTokens.id, match.tokenId));
+  const now = Date.now();
+  if (!match.lastUsedAt || now - match.lastUsedAt > TOKEN_LAST_USED_THROTTLE_MS) {
+    await db
+      .update(schema.apiTokens)
+      .set({ lastUsedAt: now })
+      .where(eq(schema.apiTokens.id, match.tokenId));
+  }
 
   return {
     id: match.userId,

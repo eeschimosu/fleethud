@@ -3,6 +3,7 @@ import SwiftUI
 public struct FleetDashboardView: View {
     @Bindable public var store: FleetStore
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var laneFilter: LaneFilter = .all
     @State private var tokenDraft: String = ""
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .light
@@ -68,6 +69,7 @@ public struct FleetDashboardView: View {
                 HostDetailView(
                     host: host,
                     lanes: store.snapshot.lanes.filter { $0.hostId == host.id },
+                    rules: store.alertRules,
                     onOpenT3: openT3Lane,
                     onDismiss: { store.selectedHostId = nil }
                 )
@@ -75,9 +77,6 @@ public struct FleetDashboardView: View {
         }
         .task {
             store.startPolling()
-        }
-        .onDisappear {
-            store.stopPolling()
         }
     }
 
@@ -136,8 +135,8 @@ public struct FleetDashboardView: View {
                 Image(systemName: "arrow.clockwise")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(SiennaTheme.inkPrimary)
-                    .rotationEffect(.degrees(store.isRefreshing ? 360 : 0))
-                    .animation(store.isRefreshing ? .linear(duration: 0.7).repeatForever(autoreverses: false) : .default, value: store.isRefreshing)
+                    .rotationEffect(.degrees(store.isRefreshing && !reduceMotion ? 360 : 0))
+                    .animation(store.isRefreshing && !reduceMotion ? .linear(duration: 0.7).repeatForever(autoreverses: false) : .default, value: store.isRefreshing)
                     .frame(width: 32, height: 32)
                     .siennaCard(cornerRadius: 10, fill: SiennaTheme.surface)
             }
@@ -159,7 +158,15 @@ public struct FleetDashboardView: View {
                 summaryStrip
 
                 if !store.activeAlerts.isEmpty {
-                    AlertBannerCard(alerts: store.activeAlerts)
+                    AlertBannerCard(alerts: store.activeAlerts) { alert in
+                        if store.snapshot.hosts.contains(where: { $0.id == alert.sourceId }) {
+                            store.selectedHostId = alert.sourceId
+                        } else if store.snapshot.quotas.contains(where: { $0.id == alert.sourceId }) {
+                            store.selectedTab = .quotas
+                        } else if store.snapshot.lanes.contains(where: { $0.id == alert.sourceId }) {
+                            store.selectedTab = .lanes
+                        }
+                    }
                 }
 
                 HStack {
@@ -173,9 +180,39 @@ public struct FleetDashboardView: View {
                         .foregroundStyle(SiennaTheme.inkSecondary)
                 }
 
-                ForEach(store.snapshot.hosts) { host in
-                    HostInstrumentRow(host: host) {
-                        store.selectedHostId = host.id
+                if store.snapshot.hosts.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(store.isRefreshing ? "Connecting to collector…" : "No hosts connected yet")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(SiennaTheme.inkPrimary)
+                        Text("Monitor this Mac locally via Darwin APIs, explore the interactive demo fleet, or connect a read-only collector in Source.")
+                            .font(.caption)
+                            .foregroundStyle(SiennaTheme.inkSecondary)
+                        HStack(spacing: 8) {
+                            Button("Use Local Mac") { store.useLiveLocalMac() }
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(SiennaTheme.onAccent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(SiennaTheme.accent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .buttonStyle(.plain)
+                            Button("Try Demo Fleet") { store.selectScenario(.healthy) }
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(SiennaTheme.inkPrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .siennaCard(cornerRadius: 9, fill: SiennaTheme.surfacePure)
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .siennaCard()
+                } else {
+                    ForEach(store.snapshot.hosts) { host in
+                        HostInstrumentRow(host: host, rules: store.alertRules) {
+                            store.selectedHostId = host.id
+                        }
                     }
                 }
             }
@@ -208,7 +245,7 @@ public struct FleetDashboardView: View {
                     )
                 } else {
                     ForEach(store.snapshot.quotas) { quota in
-                        QuotaBurnCard(quota: quota)
+                        QuotaBurnCard(quota: quota, rules: store.alertRules)
                     }
                 }
             }
@@ -400,7 +437,7 @@ public struct FleetDashboardView: View {
                     Button {
                         store.connectCollector(urlString: store.collectorURLText)
                     } label: {
-                        Text("Connect read-only endpoint")
+                        Text(store.isRefreshing ? "Connecting…" : "Connect read-only endpoint")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(SiennaTheme.onAccent)
                             .frame(maxWidth: .infinity)
@@ -408,19 +445,53 @@ public struct FleetDashboardView: View {
                             .background(SiennaTheme.accent, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                     }
                     .buttonStyle(.plain)
+
+                    if let error = store.lastErrorMessage {
+                        Text(error)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(SiennaTheme.crimson)
+                    } else if case .remoteCollector = store.sourceMode, !store.isRefreshing {
+                        Text("Connected · \(store.snapshot.hosts.count) host\(store.snapshot.hosts.count == 1 ? "" : "s") loaded")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(SiennaTheme.sage)
+                    }
                 }
                 .padding(14)
                 .siennaCard()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Alert thresholds")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(SiennaTheme.inkPrimary)
+                    HStack {
+                        Text("Alert thresholds")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(SiennaTheme.inkPrimary)
+                        Spacer()
+                        if store.rulesSyncedFromCloud {
+                            Text("Synced from Cloud")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(SiennaTheme.sage)
+                        }
+                    }
+                    Stepper(
+                        "CPU warning: \(Int(store.alertRules.cpuWarningPercent))%",
+                        value: $store.alertRules.cpuWarningPercent,
+                        in: 50...99,
+                        step: 5
+                    )
+                    .font(.caption.weight(.medium))
+                    .monospacedDigit()
                     Stepper(
                         "RAM critical: \(Int(store.alertRules.ramCriticalPercent))%",
                         value: $store.alertRules.ramCriticalPercent,
                         in: 75...99,
                         step: 1
+                    )
+                    .font(.caption.weight(.medium))
+                    .monospacedDigit()
+                    Stepper(
+                        "Swap warning: \(Int(store.alertRules.swapWarningPercent))%",
+                        value: $store.alertRules.swapWarningPercent,
+                        in: 30...95,
+                        step: 5
                     )
                     .font(.caption.weight(.medium))
                     .monospacedDigit()
@@ -451,16 +522,22 @@ public struct FleetDashboardView: View {
 
     private var summaryStrip: some View {
         let peakQuota = store.snapshot.quotas.map(\.usedPercent).max() ?? 0
+        let hostsTint: Color = {
+            if store.snapshot.hosts.isEmpty { return SiennaTheme.inkSecondary }
+            return store.snapshot.onlineHostCount == store.snapshot.hosts.count ? SiennaTheme.sage : SiennaTheme.crimson
+        }()
         return HStack(spacing: 10) {
             summaryTile(
                 title: "Hosts",
                 value: "\(store.snapshot.onlineHostCount)/\(store.snapshot.hosts.count)",
-                tint: store.snapshot.onlineHostCount == store.snapshot.hosts.count ? SiennaTheme.sage : SiennaTheme.crimson
+                tint: hostsTint
             )
             summaryTile(
                 title: "Peak quota",
                 value: store.snapshot.quotas.isEmpty ? "—" : "\(Int(peakQuota.rounded()))%",
-                tint: SiennaTheme.color(for: SiennaTheme.severity(forMeterPercent: peakQuota))
+                tint: store.snapshot.quotas.isEmpty
+                    ? SiennaTheme.inkSecondary
+                    : SiennaTheme.color(for: SiennaTheme.severity(forMeterPercent: peakQuota))
             )
             summaryTile(
                 title: "Lanes",

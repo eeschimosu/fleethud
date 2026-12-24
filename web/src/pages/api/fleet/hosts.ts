@@ -1,22 +1,42 @@
 import type { APIRoute } from "astro";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../../../db/schema";
-import { jsonResponse, requireSessionUser, unauthorizedResponse } from "../../../lib/session";
+import {
+  jsonResponse,
+  readJsonObject,
+  requireSessionUser,
+  unauthorizedResponse,
+} from "../../../lib/session";
 
 export const prerender = false;
+
+const MAX_HOSTS_PER_USER = 50;
 
 function isSafeCollectorUrl(raw: string): boolean {
   try {
     const parsed = new URL(raw);
     if (parsed.username || parsed.password) return false;
-    const host = parsed.hostname.toLowerCase();
-    // Reject cloud metadata link-local IP
-    if (host === "169.254.169.254" || host.startsWith("169.254.")) return false;
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (!host) return false;
+
+    // Reject cloud metadata, link-local, unspecified, and IPv4-mapped IPv6 addresses
+    if (
+      host === "0.0.0.0" ||
+      host === "169.254.169.254" ||
+      host.startsWith("169.254.") ||
+      host === "metadata.google.internal" ||
+      host === "metadata" ||
+      host.startsWith("fe80:") ||
+      host.startsWith("::ffff:")
+    ) {
+      return false;
+    }
+
     if (parsed.protocol === "https:") return true;
     // Allow plain HTTP strictly for loopback local development collectors
     if (parsed.protocol === "http:") {
-      return host === "127.0.0.1" || host === "localhost" || host === "[::1]" || host === "::1";
+      return host === "127.0.0.1" || host === "localhost" || host === "::1";
     }
     return false;
   } catch {
@@ -44,24 +64,20 @@ export const POST: APIRoute = async (context) => {
   const user = await requireSessionUser(env, context.request);
   if (!user) return unauthorizedResponse();
 
-  let body: {
-    name?: string;
-    role?: string;
-    os?: string;
-    arch?: string;
-    endpointUrl?: string;
-  };
-  try {
-    body = (await context.request.json()) as typeof body;
-  } catch {
-    return jsonResponse({ error: "Invalid JSON payload" }, 400);
-  }
+  const parsed = await readJsonObject(context.request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
-  const name = (body.name || "").trim();
-  const role = (body.role || "Agent Runner").trim().slice(0, 48);
-  const os = (body.os || "Ubuntu 24.04").trim().slice(0, 48);
-  const arch = (body.arch || "arm64").trim().slice(0, 24);
-  const endpointUrl = (body.endpointUrl || "").trim();
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const role =
+    typeof body.role === "string" && body.role.trim()
+      ? body.role.trim().slice(0, 48)
+      : "Agent Runner";
+  const os =
+    typeof body.os === "string" && body.os.trim() ? body.os.trim().slice(0, 48) : "Ubuntu 24.04";
+  const arch =
+    typeof body.arch === "string" && body.arch.trim() ? body.arch.trim().slice(0, 24) : "arm64";
+  const endpointUrl = typeof body.endpointUrl === "string" ? body.endpointUrl.trim() : "";
 
   if (name.length < 2 || name.length > 64) {
     return jsonResponse({ error: "Host name must be between 2 and 64 characters." }, 400);
@@ -76,10 +92,19 @@ export const POST: APIRoute = async (context) => {
     );
   }
 
+  const db = drizzle(env.DB, { schema });
+  const existingCount = await db
+    .select({ total: count() })
+    .from(schema.fleetHosts)
+    .where(eq(schema.fleetHosts.userId, user.id));
+  if ((existingCount[0]?.total ?? 0) >= MAX_HOSTS_PER_USER) {
+    return jsonResponse({ error: `Host limit reached (max ${MAX_HOSTS_PER_USER} hosts).` }, 400);
+  }
+
   const now = Date.now();
   const id = crypto.randomUUID();
-  const db = drizzle(env.DB, { schema });
 
+  // Honest initial state: newly registered hosts await their first telemetry push via /api/fleet/ingest.
   const newHost = {
     id,
     userId: user.id,
@@ -88,13 +113,13 @@ export const POST: APIRoute = async (context) => {
     os,
     arch,
     endpointUrl,
-    reachability: "online",
-    cpuPercent: 28,
-    ramPercent: 54,
-    diskPercent: 41,
+    reachability: "offline",
+    cpuPercent: 0,
+    ramPercent: 0,
+    diskPercent: 0,
     failedUnitsCount: 0,
-    backupState: "fresh",
-    lastSeenAt: now,
+    backupState: "unknown",
+    lastSeenAt: 0,
     createdAt: now,
   };
 

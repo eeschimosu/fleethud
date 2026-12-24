@@ -22,14 +22,14 @@ const initialUser = sessionUser
         <img src="/favicon.svg" alt="" width="30" height="30" class="rounded-[7px]" />
         <span class="text-[1.375rem] font-extrabold tracking-[-0.04em]">FleetHUD</span>
       </a>
-      <nav aria-label="Console navigation" class="flex items-center gap-2 sm:gap-6">
-        <a href="/" class="nav-link max-sm:!hidden">Back to overview</a>
+      <nav aria-label="Console navigation" class="flex items-center gap-3 sm:gap-6">
+        <a href="/" class="nav-link">Overview</a>
         <ThemeToggle />
       </nav>
     </div>
   </header>
 
-  <main class="wrap py-10 sm:py-14">
+  <main id="main" class="wrap py-10 sm:py-14">
     <CloudConsole client:load initialUser={initialUser} />
   </main>
 </Base>
