@@ -45,7 +45,7 @@ WHAT FLEETHUD MONITORS
 • Machine vitals at a glance: CPU load, RAM pressure, swap usage, disk capacity, uptime, and sparkline trends across macOS and Linux nodes.
 • Honest failure states: When a host stops answering, FleetHUD marks its units as unverified instead of leaving a stale green checkmark on screen.
 • Service & backup health: Surface failed systemd units and stale or failed backups immediately.
-• AI subscription quota runway: Track 5-hour rolling windows and daily burst pools across multiple Claude, Codex, and Gemini accounts with live reset countdowns.
+• AI subscription quota runway: Track 5-hour and weekly windows across multiple Claude and Codex accounts with live reset countdowns, and add any other provider through a small JSON file.
 • Active coding lanes: See which machine is running each branch and pull request, check CI status, and jump straight back into the thread with one tap.
 
 BUILT NATIVE, LOCAL-FIRST, AND READ-ONLY

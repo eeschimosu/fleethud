@@ -6,7 +6,7 @@ export default function AgentInstallCard({ installUrl }: { installUrl: string })
 
   const command = `curl -fsSL ${installUrl} | sh
 export FLEETHUD_AGENT_TOKEN="$(openssl rand -hex 24)"
-fleethud-agent --listen 127.0.0.1:9420 --role "Agent Runner"`;
+~/.local/bin/fleethud-agent --role "Agent Runner"`;
 
   async function handleCopy() {
     try {

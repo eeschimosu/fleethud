@@ -392,7 +392,7 @@ public struct AgentLaneRow: View {
                         .font(compact ? .caption.weight(.bold) : .subheadline.weight(.bold))
                         .foregroundStyle(SiennaTheme.inkPrimary)
                         .lineLimit(compact ? 1 : 2)
-                    Text("\(lane.hostName) · \(lane.agentName) · \(lane.repo)/\(lane.branch)")
+                    Text(lane.contextLine)
                         .font(.caption2)
                         .foregroundStyle(SiennaTheme.inkSecondary)
                         .lineLimit(1)
@@ -400,22 +400,25 @@ public struct AgentLaneRow: View {
 
                 Spacer(minLength: 6)
 
-                Button {
-                    onOpenT3(lane)
-                } label: {
-                    HStack(spacing: 4) {
-                        Text("Open T3")
-                            .font(.caption2.weight(.bold))
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption2.weight(.bold))
+                // Sessions started outside T3 Code have no thread to open.
+                if lane.t3DeepLink != nil {
+                    Button {
+                        onOpenT3(lane)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Open T3")
+                                .font(.caption2.weight(.bold))
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption2.weight(.bold))
+                        }
+                        .foregroundStyle(SiennaTheme.inkPrimary)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: compact ? 28 : 40)
+                        .siennaCard(cornerRadius: 8, fill: SiennaTheme.surfacePure, borderColor: SiennaTheme.hairline)
                     }
-                    .foregroundStyle(SiennaTheme.inkPrimary)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: compact ? 28 : 40)
-                    .siennaCard(cornerRadius: 8, fill: SiennaTheme.surfacePure, borderColor: SiennaTheme.hairline)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Open \(lane.title) in T3 Code")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open \(lane.title) in T3 Code")
             }
 
             HStack(spacing: 10) {
@@ -430,13 +433,16 @@ public struct AgentLaneRow: View {
                         .foregroundStyle(SiennaTheme.inkPrimary)
                 }
 
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(SiennaTheme.color(for: lane.prCheckState))
-                        .frame(width: 6, height: 6)
-                    Text(lane.prCheckState.label)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(SiennaTheme.color(for: lane.prCheckState))
+                // A PR whose checks were never read must not claim "No PR".
+                if lane.prNumber == nil || lane.prCheckState != .none {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(SiennaTheme.color(for: lane.prCheckState))
+                            .frame(width: 6, height: 6)
+                        Text(lane.prCheckState.label)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(SiennaTheme.color(for: lane.prCheckState))
+                    }
                 }
 
                 Spacer()

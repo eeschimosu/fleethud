@@ -1,11 +1,13 @@
 package collector
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"os"
 	"runtime"
@@ -26,16 +28,32 @@ type Config struct {
 	BackupStatusFile string
 	BearerToken      string
 	StaleBackupAfter time.Duration
+	// DataDir holds quotas/*.json and lanes/*.json, written by `fleethud-agent claude-statusline`
+	// or by any script of your own.
+	DataDir string
+	Fleet   FleetConfig
 }
 
 type Collector struct {
-	cfg           Config
-	expectedHash  [32]byte
-	hasAuthToken  bool
-	mu            sync.Mutex
-	cpuHistory    []float64
-	cachedSample  *HostTelemetry
-	cachedAt      time.Time
+	cfg          Config
+	expectedHash [32]byte
+	hasAuthToken bool
+	mu           sync.Mutex
+	cpuHistory   []float64
+	cachedSample *HostTelemetry
+	cachedAt     time.Time
+	startedAt    time.Time
+
+	activityMu sync.Mutex
+	activity   *Activity
+	activityAt time.Time
+
+	fleetMu sync.Mutex // held for the whole fan-out, so there is only ever one
+	fleet   *FleetSnapshot
+	fleetAt time.Time
+
+	lastGoodMu sync.Mutex
+	lastGood   map[string]HostTelemetry
 }
 
 func New(cfg Config) *Collector {
@@ -55,13 +73,20 @@ func New(cfg Config) *Collector {
 	if cfg.StaleBackupAfter <= 0 {
 		cfg.StaleBackupAfter = 24 * time.Hour
 	}
-	c := &Collector{cfg: cfg}
+	c := &Collector{
+		cfg:       cfg,
+		startedAt: time.Now().UTC().Truncate(time.Second),
+		lastGood:  map[string]HostTelemetry{},
+	}
 	if cfg.BearerToken != "" {
 		c.hasAuthToken = true
 		c.expectedHash = sha256.Sum256([]byte("Bearer " + cfg.BearerToken))
 	}
 	return c
 }
+
+// HostID is the id this machine reports, after defaults are applied.
+func (c *Collector) HostID() string { return c.cfg.HostID }
 
 func (c *Collector) Sample(now time.Time) HostTelemetry {
 	metrics := collectPlatformMetrics()
@@ -116,6 +141,7 @@ func (c *Collector) Sample(now time.Time) HostTelemetry {
 		Backup:          backup,
 		ActiveLaneCount: 0,
 		CPUHistory:      history,
+		GPUs:            collectGPUs(),
 	}
 }
 
@@ -209,6 +235,19 @@ func (c *Collector) Handler() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, c.cachedOrFreshSample(time.Now()))
 	})
+	mux.HandleFunc("/v1/activity", func(w http.ResponseWriter, r *http.Request) {
+		if !c.allowReadOnlyRequest(w, r) {
+			return
+		}
+		writeJSON(w, http.StatusOK, c.readActivity(time.Now()))
+	})
+	mux.HandleFunc("/v1/fleet", func(w http.ResponseWriter, r *http.Request) {
+		if !c.allowReadOnlyRequest(w, r) {
+			return
+		}
+		// Not r.Context(): a client that hangs up must not mark every peer offline in the cache.
+		writeJSON(w, http.StatusOK, c.Fleet(context.Background(), time.Now()))
+	})
 	return mux
 }
 
@@ -220,6 +259,10 @@ func (c *Collector) allowReadOnlyRequest(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "read-only telemetry endpoint", http.StatusMethodNotAllowed)
 		return false
 	}
+	if !c.hasAuthToken && !hostHeaderAllowed(r.Host) {
+		http.Error(w, "unexpected Host header", http.StatusMisdirectedRequest)
+		return false
+	}
 	if c.hasAuthToken {
 		gotHash := sha256.Sum256([]byte(r.Header.Get("Authorization")))
 		if subtle.ConstantTimeCompare(gotHash[:], c.expectedHash[:]) != 1 {
@@ -228,6 +271,30 @@ func (c *Collector) allowReadOnlyRequest(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	return true
+}
+
+func isLoopbackHost(host string) bool {
+	ip := net.ParseIP(host)
+	return strings.EqualFold(host, "localhost") || (ip != nil && ip.IsLoopback())
+}
+
+// hostHeaderAllowed stops DNS rebinding: without a token, a web page that points its own domain
+// at 127.0.0.1 could otherwise read this machine through the visitor's browser.
+func hostHeaderAllowed(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
+	if net.ParseIP(host) != nil || !strings.Contains(host, ".") {
+		return true
+	}
+	for _, suffix := range []string{".ts.net", ".local", ".lan", ".internal", ".home.arpa"} {
+		if strings.HasSuffix(host, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

@@ -1,0 +1,143 @@
+{
+  "title": "FleetHUD 30-day social calendar and video scripts",
+  "status": "draft",
+  "notes": [
+    "Nothing here is scheduled or posted. Each item needs the maintainer's go.",
+    "Dates assume a start on Monday 11 January 2027. If the start moves, keep the weekdays.",
+    "'requires' names what must exist first. See section 3 of LAUNCH_PACK.md. If it is missing, skip the item.",
+    "Texts in the first person must be true for the person who posts them. Change or drop any line that is not.",
+    "Footage from the playground is a simulation. Keep the word 'Simulation' on screen.",
+    "Check the rules of a subreddit on the day. Show HN is not in this file because Hacker News does not allow generated text."
+  ],
+  "links": {
+    "site": "https://fleethud.iglustar.io",
+    "playground": "https://fleethud.iglustar.io/#playground",
+    "source": "https://github.com/eeschimosu/fleethud"
+  },
+  "calendar": [
+    { "day": 1, "date": "2027-01-11", "platform": "x", "format": "text and image", "text": "I run coding agents on more than one machine. The failures that cost me most were silent: no memory left at 2 am, or an empty Claude account next to a full one.\n\nSo I built a menu bar for it. Open source, Mac and iPhone.\n\nhttps://github.com/eeschimosu/fleethud", "asset": "docs/screenshots/macos-01-cockpit-light.png", "requires": [], "status": "draft" },
+    { "day": 2, "date": "2027-01-12", "platform": "youtube", "format": "short", "text": "Build a fleet, then break it. Everything here runs in your browser: https://fleethud.iglustar.io/#playground", "asset": "script-01", "requires": [], "status": "draft" },
+    { "day": 3, "date": "2027-01-13", "platform": "linkedin", "format": "text", "text": "A test run used up all the memory on one of my machines. The agent on it had stopped long before I noticed.\n\nThat is the odd part of working with several coding agents: they do not tell you when the machine under them is in trouble.\n\nI now keep one small number in my menu bar: how many of my machines are answering. One click shows which one is struggling and which AI account is nearly used up.\n\nIt is called FleetHUD, it is open source, and you can try it with a pretend fleet in the browser. Link in the comments.", "asset": "docs/screenshots/macos-02-offline-alert.png", "requires": [], "status": "draft" },
+    { "day": 4, "date": "2027-01-14", "platform": "x", "format": "text", "text": "Where do the Claude numbers come from? No login, no API key.\n\nClaude Code already passes its 5-hour and weekly limits to your status line command. FleetHUD's collector reads that and saves four fields.", "asset": null, "requires": [], "status": "draft" },
+    { "day": 5, "date": "2027-01-15", "platform": "youtube", "format": "short", "text": "A monitor that admits when it does not know. Source: https://github.com/eeschimosu/fleethud", "asset": "script-02", "requires": [], "status": "draft" },
+    { "day": 6, "date": "2027-01-16", "platform": "x", "format": "text and image", "text": "Most monitoring tools open dark. This one opens light, like paper on a desk, because I look at it during the day.\n\nDark is one click away.", "asset": "docs/screenshots/macos-04-dark-mode.png", "requires": [], "status": "draft" },
+    { "day": 7, "date": "2027-01-17", "platform": "x", "format": "question", "text": "If you could see only one number about your other machines, which one would you pick?\n\nMine is how many of them are answering.", "asset": null, "requires": [], "status": "draft" },
+    { "day": 8, "date": "2027-01-18", "platform": "youtube", "format": "short", "text": "Two accounts, one empty. See it before the agent stops: https://fleethud.iglustar.io/#playground", "asset": "script-03", "requires": [], "status": "draft" },
+    { "day": 9, "date": "2027-01-19", "platform": "reddit", "community": "r/homelab", "format": "post", "text": "Use the r/homelab draft in section 7 of LAUNCH_PACK.md, with its flair and AI disclosure.", "asset": "screenshot of the playground, captioned as a simulation", "requires": ["rules read on the day", "time to answer for a few hours"], "status": "draft" },
+    { "day": 10, "date": "2027-01-20", "platform": "x", "format": "text", "text": "Something I learned while building a local server: any web page you open can try to read http://127.0.0.1.\n\nDNS rebinding gets around the browser's origin check. FleetHUD's collector refuses requests whose Host header is not local, unless you set a token.", "asset": null, "requires": [], "status": "draft" },
+    { "day": 11, "date": "2027-01-21", "platform": "linkedin", "format": "text", "text": "A design rule I would recommend for any dashboard: when data stops arriving, take the old value away.\n\nIt sounds obvious. Yet many tools keep the last green tick on the screen, and that tick is exactly what you trust when you glance at it.\n\nIn FleetHUD a machine that stops answering loses its readings, and its services are marked unverified. A quota disappears once its window has reset, because yesterday's 95% would look like today's.\n\nAn empty space is honest. An old number is not.", "asset": "docs/screenshots/macos-03-night-recorder.png", "requires": [], "status": "draft" },
+    { "day": 12, "date": "2027-01-22", "platform": "reddit", "community": "r/selfhosted", "format": "post", "text": "Use the r/selfhosted draft in section 7 of LAUNCH_PACK.md, with its AI disclosure.", "asset": null, "requires": ["rules read on the day", "at least a week after the first feedback was fixed"], "status": "draft" },
+    { "day": 13, "date": "2027-01-23", "platform": "x", "format": "text and video", "text": "GPU load from the Linux box, in the Mac menu bar. NVIDIA through nvidia-smi, AMD through sysfs, and the Mac's own GPU too.", "asset": "script-04", "requires": [], "status": "draft" },
+    { "day": 14, "date": "2027-01-24", "platform": "youtube", "format": "short", "text": "Your GPU server, seen from your Mac. Source: https://github.com/eeschimosu/fleethud", "asset": "script-04", "requires": [], "status": "draft" },
+    { "day": 15, "date": "2027-01-25", "platform": "x", "format": "text", "text": "The whole install for a remote machine without Go, Homebrew or root:\n\nscripts/ssh-install.sh gpu-01\n\nIt builds here, copies one file over and starts it as your user. It listens on loopback only.", "asset": null, "requires": [], "status": "draft" },
+    { "day": 16, "date": "2027-01-26", "platform": "youtube", "format": "short", "text": "What happens when you POST to it? Nothing. Source: https://github.com/eeschimosu/fleethud", "asset": "script-05", "requires": [], "status": "draft" },
+    { "day": 17, "date": "2027-01-27", "platform": "linkedin", "format": "text", "text": "I gave my monitoring tool fewer abilities on purpose.\n\nIt cannot restart a service, run a command or change a setting. The collector answers four read requests and turns down everything else.\n\nThat makes it less useful on paper. It also means I can put it on every machine without wondering what happens if someone else reaches it.\n\nWhat would you leave out of the tools you build?", "asset": null, "requires": [], "status": "draft" },
+    { "day": 18, "date": "2027-01-28", "platform": "x", "format": "text and video", "text": "Type in your machines, get your own setup commands. Homebrew, Nix or SSH.\n\nThe page never sends the names anywhere. A shared link keeps them after the # sign.\n\nhttps://fleethud.iglustar.io/#playground", "asset": "script-06", "requires": [], "status": "draft" },
+    { "day": 19, "date": "2027-01-29", "platform": "youtube", "format": "short", "text": "From an empty list to your own setup commands: https://fleethud.iglustar.io/#playground", "asset": "script-06", "requires": [], "status": "draft" },
+    { "day": 20, "date": "2027-01-30", "platform": "x", "format": "thread", "text": "What people asked in the first three weeks, and what changed because of it. Write this from the real issues and comments. If there were none, skip it.", "asset": null, "requires": ["real feedback"], "status": "draft" },
+    { "day": 21, "date": "2027-01-31", "platform": "youtube", "format": "short", "text": "The Lock Screen answer to 'is it still running?'", "asset": "script-07", "requires": ["public TestFlight link"], "status": "draft" },
+    { "day": 22, "date": "2027-02-01", "platform": "x", "format": "text", "text": "FleetHUD as a Nix module:\n\nservices.fleethud-agent.enable = true;\n\nWorks on NixOS and nix-darwin. The hub's list of machines is part of your config, so a new machine is one more entry.", "asset": null, "requires": [], "status": "draft" },
+    { "day": 23, "date": "2027-02-02", "platform": "reddit", "community": "r/macapps", "format": "post", "text": "Use the r/macapps draft in section 7 of LAUNCH_PACK.md, with its AI disclosure and a real download link.", "asset": "docs/screenshots/macos-01-cockpit-light.png", "requires": ["signed Mac app to download", "rules read on the day"], "status": "draft" },
+    { "day": 24, "date": "2027-02-03", "platform": "youtube", "format": "short", "text": "One line of Nix per machine. Source: https://github.com/eeschimosu/fleethud", "asset": "script-08", "requires": [], "status": "draft" },
+    { "day": 25, "date": "2027-02-04", "platform": "linkedin", "format": "text", "text": "Paying for two AI subscriptions does not help if all the work goes to one of them.\n\nEach plan has a 5-hour and a weekly window. With several agents running, one account fills up while the other has plenty left, and the agents on the first one simply wait.\n\nI put the windows next to each other, with the time until each resets. That is enough to decide where the next task goes.\n\nHow do you keep track of yours?", "asset": "docs/screenshots/ios-6.9-02-quota-burn.png", "requires": [], "status": "draft" },
+    { "day": 26, "date": "2027-02-05", "platform": "x", "format": "text and video", "text": "Your coding agent can write the setup for you. FleetHUD's site has a public MCP tool, generate_fleet_setup: give it a list of machines and it returns the commands.\n\nIt returns text and runs nothing.", "asset": "script-09", "requires": [], "status": "draft" },
+    { "day": 27, "date": "2027-02-06", "platform": "youtube", "format": "short", "text": "Ask your agent for the setup. Endpoint: https://fleethud.iglustar.io/mcp", "asset": "script-09", "requires": [], "status": "draft" },
+    { "day": 28, "date": "2027-02-07", "platform": "x", "format": "text", "text": "When FleetHUD is the wrong tool:\n\n- you need months of history\n- you need to page a team\n- you run hundreds of machines\n\nUse Netdata, Grafana or Uptime Kuma. This one is for a few machines and one person.", "asset": null, "requires": [], "status": "draft" },
+    { "day": 29, "date": "2027-02-08", "platform": "youtube", "format": "short", "text": "One night, three machines, one gap. The night recorder is on the site: https://fleethud.iglustar.io/#night", "asset": "script-10", "requires": [], "status": "draft" },
+    { "day": 30, "date": "2027-02-09", "platform": "linkedin", "format": "text", "text": "A month after putting FleetHUD out: what worked, what did not, and what I would do differently. Write this from the real numbers, including the small ones. Do not post it without them.", "asset": null, "requires": ["real numbers"], "status": "draft" }
+  ],
+  "videoFormat": { "aspect": "9:16", "size": "1080x1920", "captions": "burned in, inside the middle 80 percent", "sound": "must also work muted" },
+  "videoScripts": [
+    {
+      "id": "script-01", "title": "Build a fleet, then break it", "aspect": "9:16", "seconds": 26, "source": "playground, mobile layout", "label": "Simulation", "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 3, "picture": "Four machines, all green. A finger taps Leak memory.", "voice": "Watch what one bad test run does.", "caption": "One bad test run" },
+        { "from": 3, "to": 10, "picture": "The RAM meter climbs through amber to red.", "voice": "Memory climbs. At eighty percent you get a warning, at ninety-two it is critical.", "caption": "80% warning, 92% critical" },
+        { "from": 10, "to": 16, "picture": "The machine stops answering. The header goes from 4/4 to 3/4.", "voice": "Then the machine stops answering.", "caption": "3 of 4 online" },
+        { "from": 16, "to": 21, "picture": "Tap Restart. The machine turns green.", "voice": "Bring it back, and break something else.", "caption": "Restart" },
+        { "from": 21, "to": 26, "picture": "The page heading, with the address.", "voice": "It runs in your browser. No sign-up.", "caption": "fleethud.iglustar.io" }
+      ]
+    },
+    {
+      "id": "script-02", "title": "A monitor that admits it does not know", "aspect": "9:16", "seconds": 22, "source": "playground, mobile layout", "label": "Simulation", "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "Close-up of a green dot next to server-01.", "voice": "This green dot is only worth something if it can disappear.", "caption": "Can you trust the green dot?" },
+        { "from": 4, "to": 10, "picture": "Tap Unplug. The meters vanish and a notice says Not answering.", "voice": "Unplug the machine and every number goes away.", "caption": "No answer, no numbers" },
+        { "from": 10, "to": 17, "picture": "Hold on the words 'units unverified'.", "voice": "It does not say your services are fine. It says it cannot tell.", "caption": "Unverified" },
+        { "from": 17, "to": 22, "picture": "The menu bar count, 3/4.", "voice": "That is FleetHUD. Open source, for Mac and iPhone.", "caption": "Open source" }
+      ]
+    },
+    {
+      "id": "script-03", "title": "Two accounts, one empty", "aspect": "9:16", "seconds": 25, "source": "playground, quota rings", "label": "Simulation", "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "Two rings side by side: Claude A at 64%, Claude B at 28%.", "voice": "Two Claude accounts. Guess which one your agents use.", "caption": "A: 64%  B: 28%" },
+        { "from": 4, "to": 13, "picture": "Tap Burn a quota. The first ring fills, amber, then red.", "voice": "Six more agents, and this one is gone in minutes.", "caption": "Six more agents" },
+        { "from": 13, "to": 19, "picture": "The alert with the reset time.", "voice": "Now they wait for the reset, while the other account has room.", "caption": "Waiting for the reset" },
+        { "from": 19, "to": 25, "picture": "The same rings in the menu bar app with the demo fleet.", "voice": "See both, next to each other, before you start the next task.", "caption": "See it before it stops" }
+      ]
+    },
+    {
+      "id": "script-04", "title": "Your GPU server in the Mac menu bar", "aspect": "9:16", "seconds": 24, "source": "Mac app with a real Linux GPU machine, host name hidden", "label": null, "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "A terminal with a job starting on a remote machine.", "voice": "The job runs over there. I am over here.", "caption": "Is it even using the GPU?" },
+        { "from": 4, "to": 12, "picture": "Open the menu bar popover. The GPU row rises.", "voice": "One click in the menu bar: GPU load, memory and temperature.", "caption": "GPU load, live" },
+        { "from": 12, "to": 19, "picture": "Close the popover. Only the machine count is left.", "voice": "Then it gets out of the way.", "caption": "NVIDIA, AMD and Apple" },
+        { "from": 19, "to": 24, "picture": "The repository page.", "voice": "Free and open source.", "caption": "github.com/eeschimosu/fleethud" }
+      ]
+    },
+    {
+      "id": "script-05", "title": "Try to break in", "aspect": "9:16", "seconds": 23, "source": "terminal recording", "label": null, "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "Type: curl -X POST http://127.0.0.1:9420/v1/host", "voice": "Let us try to make my monitoring do something.", "caption": "POST" },
+        { "from": 4, "to": 9, "picture": "The answer: 405 Method Not Allowed.", "voice": "No.", "caption": "405" },
+        { "from": 9, "to": 15, "picture": "DELETE and PUT, both 405.", "voice": "No. And no.", "caption": "405. 405." },
+        { "from": 15, "to": 23, "picture": "GET /v1/host fills the screen with JSON.", "voice": "It can look. It can never touch. That is why it runs on every machine I have.", "caption": "Look, never touch" }
+      ]
+    },
+    {
+      "id": "script-06", "title": "Type your machines, copy your setup", "aspect": "9:16", "seconds": 28, "source": "playground and setup steps", "label": "Simulation", "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 3, "picture": "The list with one machine.", "voice": "Setup guides never use your machine names. This one does.", "caption": "Your names, not example.com" },
+        { "from": 3, "to": 10, "picture": "Add a GPU server and a Mac mini. Rename one.", "voice": "Add what you own and give it the name you use for SSH.", "caption": "Add, rename" },
+        { "from": 10, "to": 18, "picture": "Scroll to the steps. Switch between Homebrew, Nix and SSH.", "voice": "Pick Homebrew, Nix or plain SSH. The commands change with you.", "caption": "Homebrew, Nix or SSH" },
+        { "from": 18, "to": 23, "picture": "Tap Copy the whole setup.", "voice": "Copy, paste, done.", "caption": "Copy" },
+        { "from": 23, "to": 28, "picture": "The address of the page.", "voice": "What you type stays in your browser.", "caption": "Nothing is sent" }
+      ]
+    },
+    {
+      "id": "script-07", "title": "Is it still running?", "aspect": "9:16", "seconds": 18, "source": "iPhone Lock Screen with the demo fleet", "label": "Demo fleet", "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "A phone face down on a kitchen table.", "voice": "Dinner. Three agents are still working.", "caption": "Is it still running?" },
+        { "from": 4, "to": 11, "picture": "Turn the phone over. The Lock Screen widget shows the count and the next reset.", "voice": "Everything is online, and the quota resets in forty minutes.", "caption": "One look" },
+        { "from": 11, "to": 18, "picture": "The phone goes face down again.", "voice": "Back to dinner.", "caption": "FleetHUD for iPhone" }
+      ]
+    },
+    {
+      "id": "script-08", "title": "One line of Nix per machine", "aspect": "9:16", "seconds": 24, "source": "editor and terminal recording", "label": null, "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "A configuration file, cursor on an empty line.", "voice": "Monitoring for a new machine, in one line.", "caption": "One line" },
+        { "from": 4, "to": 10, "picture": "Type: services.fleethud-agent.enable = true;", "voice": "Turn the service on.", "caption": "enable = true" },
+        { "from": 10, "to": 17, "picture": "On the hub, add one entry to fleet.peers.", "voice": "Tell the hub where it is.", "caption": "One entry on the hub" },
+        { "from": 17, "to": 24, "picture": "Rebuild. The menu bar count goes up by one.", "voice": "And there it is.", "caption": "NixOS and nix-darwin" }
+      ]
+    },
+    {
+      "id": "script-09", "title": "Let your agent write the setup", "aspect": "9:16", "seconds": 26, "source": "coding agent connected to the public MCP server", "label": null, "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 5, "picture": "Type: 'I have a MacBook and two Linux servers. Set up FleetHUD over Tailscale.'", "voice": "I am not going to read the manual. I am going to ask.", "caption": "Ask your agent" },
+        { "from": 5, "to": 13, "picture": "The agent calls generate_fleet_setup.", "voice": "The site has a public tool for agents. You list the machines, it returns the steps.", "caption": "generate_fleet_setup" },
+        { "from": 13, "to": 20, "picture": "The commands appear, with the right names.", "voice": "It only writes text. Running it is still up to you.", "caption": "It runs nothing" },
+        { "from": 20, "to": 26, "picture": "The menu bar with three machines online.", "voice": "Three machines, one menu bar.", "caption": "3 of 3 online" }
+      ]
+    },
+    {
+      "id": "script-10", "title": "One night, one gap", "aspect": "9:16", "seconds": 27, "source": "night recorder on the site, scrolled slowly", "label": "Simulation", "status": "draft",
+      "scenes": [
+        { "from": 0, "to": 4, "picture": "Chart paper at 23:40. Three lines start.", "voice": "Twenty to midnight. Everything is fine.", "caption": "23:40" },
+        { "from": 4, "to": 13, "picture": "The memory line climbs.", "voice": "One machine starts to fill up. Nobody is looking.", "caption": "Nobody is looking" },
+        { "from": 13, "to": 20, "picture": "The line stops and a hatched gap begins.", "voice": "Here it stops answering. The chart does not guess. It leaves a gap.", "caption": "No data is not good news" },
+        { "from": 20, "to": 27, "picture": "The Lock Screen shows the alert.", "voice": "The difference is whether you find out now or at breakfast.", "caption": "fleethud.iglustar.io" }
+      ]
+    }
+  ]
+}

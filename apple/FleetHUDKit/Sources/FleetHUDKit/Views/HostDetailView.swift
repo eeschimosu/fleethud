@@ -140,6 +140,17 @@ public struct HostDetailView: View {
                 percent: host.diskPercent,
                 tint: SiennaTheme.fill(for: rules.severity(forDisk: host.diskPercent))
             )
+            ForEach(Array(host.gpus.enumerated()), id: \.offset) { _, gpu in
+                resourceRow(
+                    title: gpu.name,
+                    detail: gpu.memoryTotalGB > 0
+                        ? String(format: "%d%% · %.1f / %.0f GB", Int(gpu.utilPercent.rounded()), gpu.memoryUsedGB, gpu.memoryTotalGB)
+                        : "\(Int(gpu.utilPercent.rounded()))%",
+                    percent: gpu.utilPercent,
+                    // A busy GPU is doing its job, so load alone never raises a warning colour.
+                    tint: SiennaTheme.fill(for: .healthy)
+                )
+            }
         }
         .padding(14)
         .siennaCard()

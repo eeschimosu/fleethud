@@ -207,6 +207,21 @@ public struct AlertRuleSet: Codable, Sendable, Hashable {
     }
 }
 
+/// One graphics card. Memory is zero when the driver does not report it, as on Apple silicon.
+public struct GPUTelemetry: Codable, Sendable, Hashable {
+    public let name: String
+    public let utilPercent: Double
+    public let memoryUsedGB: Double
+    public let memoryTotalGB: Double
+
+    public init(name: String, utilPercent: Double, memoryUsedGB: Double = 0, memoryTotalGB: Double = 0) {
+        self.name = name
+        self.utilPercent = utilPercent
+        self.memoryUsedGB = memoryUsedGB
+        self.memoryTotalGB = memoryTotalGB
+    }
+}
+
 public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
     public let id: String
     public let name: String
@@ -230,6 +245,7 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
     public let activeLaneCount: Int
     public let cpuHistory: [Double]
     public let errorMessage: String?
+    public let gpus: [GPUTelemetry]
 
     public init(
         id: String,
@@ -253,7 +269,8 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         backup: BackupTelemetry,
         activeLaneCount: Int,
         cpuHistory: [Double],
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        gpus: [GPUTelemetry] = []
     ) {
         self.id = id
         self.name = name
@@ -277,13 +294,14 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         self.activeLaneCount = activeLaneCount
         self.cpuHistory = cpuHistory
         self.errorMessage = errorMessage
+        self.gpus = gpus
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, role, os, arch, reachability, lastSeenAt, uptimeSeconds
         case cpuPercent, loadAverage1m, memoryUsedGB, memoryTotalGB
         case swapUsedGB, swapTotalGB, diskUsedGB, diskTotalGB
-        case unitsState, failedUnits, backup, activeLaneCount, cpuHistory, errorMessage
+        case unitsState, failedUnits, backup, activeLaneCount, cpuHistory, errorMessage, gpus
     }
 
     public init(from decoder: any Decoder) throws {
@@ -309,6 +327,7 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         activeLaneCount = try c.decode(Int.self, forKey: .activeLaneCount)
         cpuHistory = try c.decode([Double].self, forKey: .cpuHistory)
         errorMessage = try c.decodeIfPresent(String.self, forKey: .errorMessage)
+        gpus = try c.decodeIfPresent([GPUTelemetry].self, forKey: .gpus) ?? []
         unitsState = try c.decodeIfPresent(UnitsCheckState.self, forKey: .unitsState)
             ?? (reachability == .offline ? .unavailable : .verified)
     }
@@ -520,6 +539,12 @@ public struct AgentLane: Identifiable, Codable, Sendable, Hashable {
         self.prCheckState = prCheckState
         self.updatedAt = updatedAt
         self.t3ThreadId = t3ThreadId
+    }
+
+    /// Host, agent and branch, leaving out whatever the collector could not read.
+    public var contextLine: String {
+        let place = [repo, branch].filter { !$0.isEmpty }.joined(separator: "/")
+        return [hostName, agentName, place].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     public var t3DeepLink: URL? {

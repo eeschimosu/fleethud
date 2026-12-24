@@ -40,6 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: npx oxlint src
       - run: pnpm build
+      - run: pnpm test:unit
 
   apple:
     name: Swift 6 FleetHUDKit & Apple Builds

@@ -72,6 +72,17 @@ const canonicalUrl = siteUrl("/privacy");
               Keychain (<code class="code">Security.framework</code>), scoped per collector origin,
               and are never written to plaintext logs or shared with third parties.
             </li>
+            <li>
+              <strong>AI quotas and lanes:</strong> If you turn on the collector's Claude Code
+              status line, it keeps usage percentages, reset times, session and repository names,
+              and pull request numbers in <code class="code">~/.fleethud</code> on that machine. It
+              never reads prompts, API keys or login files.
+            </li>
+            <li>
+              <strong>Website playground:</strong> The fleet you build at{" "}
+              <a class="text-link" href="/#playground">/#playground</a> stays in your browser. A
+              shared link carries it after the # sign, which browsers do not send to servers.
+            </li>
           </ul>
         </div>
 

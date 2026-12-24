@@ -230,4 +230,35 @@ struct FleetHUDKitTests {
         let strictAlerts = snapshot.alerts(referenceDate: now, rules: strictRules)
         #expect(strictAlerts.contains { $0.id == "cpu-warn-worker-01" && $0.severity == .warning })
     }
+
+    @Test("Decodes the /v1/fleet payload a fleethud-agent hub really sends")
+    func decodesHubSnapshot() throws {
+        let json = """
+        {"schemaVersion":1,"generatedAt":"2026-12-24T06:53:47Z","sourceName":"Home","hosts":[
+          {"id":"gpu-01","name":"gpu-01","role":"GPU","os":"Ubuntu 24.04","arch":"amd64","reachability":"online",
+           "lastSeenAt":"2026-12-24T06:53:47Z","uptimeSeconds":612152,"cpuPercent":31.5,"loadAverage1m":2.1,
+           "memoryUsedGB":29.18,"memoryTotalGB":64,"swapUsedGB":0,"swapTotalGB":0,"diskUsedGB":929.9,"diskTotalGB":1920,
+           "unitsState":"verified","failedUnits":[],"backup":{"state":"unknown","target":"unconfigured"},
+           "activeLaneCount":1,"cpuHistory":[30,31.5],
+           "gpus":[{"name":"NVIDIA RTX 4000","utilPercent":71,"memoryUsedGB":10,"memoryTotalGB":20,"temperatureC":58}]},
+          {"id":"gone","name":"gone","role":"Host","os":"Unknown OS","arch":"unknown","reachability":"offline",
+           "lastSeenAt":"2026-12-24T06:50:00Z","uptimeSeconds":0,"cpuPercent":0,"loadAverage1m":0,"memoryUsedGB":0,
+           "memoryTotalGB":0,"swapUsedGB":0,"swapTotalGB":0,"diskUsedGB":0,"diskTotalGB":0,"unitsState":"unavailable",
+           "failedUnits":[],"backup":{"state":"unknown","target":"unverified"},"activeLaneCount":0,"cpuHistory":[],
+           "errorMessage":"Collector timed out (no answer since this hub started)"}],
+         "quotas":[{"id":"claude-5h","provider":"claude","accountLabel":"Claude 5h","planName":"5h rolling window",
+           "windowLabel":"5h","usedPercent":63.5,"resetsAt":"2026-12-24T08:53:47Z","burnRatePerHour":21.2,
+           "activeLanes":1,"observedAt":"2026-12-24T06:53:40Z"}],
+         "lanes":[{"id":"claude-1a2b","title":"Fix the webhook","hostId":"gpu-01","hostName":"gpu-01","agentName":"Opus",
+           "provider":"claude","repo":"core-api","branch":"","state":"running","prNumber":42,"prCheckState":"none",
+           "updatedAt":"2026-12-24T06:53:40Z","t3ThreadId":""}]}
+        """
+        let snapshot = try HTTPJSONTelemetryProvider.makeDecoder().decode(FleetSnapshot.self, from: Data(json.utf8))
+        #expect(snapshot.hosts[0].gpus.first?.utilPercent == 71)
+        #expect(snapshot.hosts[1].gpus.isEmpty)
+        #expect(snapshot.hosts[1].unitsState == .unavailable)
+        #expect(snapshot.quotas[0].severity == .healthy)
+        #expect(snapshot.lanes[0].t3DeepLink == nil)
+        #expect(snapshot.lanes[0].contextLine == "gpu-01 · Opus · core-api")
+    }
 }

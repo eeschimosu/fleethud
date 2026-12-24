@@ -12,6 +12,17 @@ const SAMPLES = {
   "failedUnits": [],
   "backup": { "state": "fresh", "target": "borg-nas" }
 }`,
+  "/v1/fleet": `{
+  "schemaVersion": 1, "sourceName": "My fleet",
+  "hosts": [
+    { "id": "macbook-01", "reachability": "online" },
+    { "id": "gpu-01", "reachability": "online",
+      "gpus": [{ "name": "NVIDIA RTX 4000",
+                 "utilPercent": 78 }] }
+  ],
+  "quotas": [{ "id": "claude-5h", "usedPercent": 64 }],
+  "lanes": []
+}`,
   "/v1/health": `{
   "status": "ok",
   "hostId": "worker-01",
@@ -20,7 +31,7 @@ const SAMPLES = {
 } as const;
 
 type Endpoint = keyof typeof SAMPLES;
-const ENDPOINTS: readonly Endpoint[] = ["/v1/host", "/v1/health"];
+const ENDPOINTS: readonly Endpoint[] = ["/v1/host", "/v1/fleet", "/v1/health"];
 
 export default function SchemaInspector() {
   const [endpoint, setEndpoint] = useState<Endpoint>("/v1/host");
@@ -57,7 +68,7 @@ export default function SchemaInspector() {
                 btns?.[nextIdx]?.focus();
               }}
             >
-              GET {key}
+              {key}
             </button>
           ))}
         </div>

@@ -13,7 +13,12 @@ export const MCP_MANIFEST = {
   openapi: siteUrl("/openapi.json"),
   llms: siteUrl("/llms.txt"),
   authentication: {
-    publicTools: ["inspect_demo_cluster", "simulate_host_alert", "list_alert_rule_schema"],
+    publicTools: [
+      "inspect_demo_cluster",
+      "simulate_host_alert",
+      "list_alert_rule_schema",
+      "generate_fleet_setup",
+    ],
     authenticatedTools: ["get_fleet_snapshot"],
     schemes: ["Bearer fh_live_<token>", "Better Auth session cookie"],
   },

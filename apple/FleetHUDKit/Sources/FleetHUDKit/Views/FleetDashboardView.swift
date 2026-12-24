@@ -241,7 +241,7 @@ public struct FleetDashboardView: View {
                 if store.snapshot.quotas.isEmpty {
                     emptyStateCard(
                         title: "No quota pools connected",
-                        detail: "Local device mode reports machine vitals only. Switch to a fleet aggregator or demo scenario to inspect Claude, Codex, and Gemini rolling windows."
+                        detail: "Quotas come from fleethud-agent. Set \"fleethud-agent claude-statusline\" as your Claude Code status line, or list codexHomes in the fleet file, then connect to its /v1/fleet endpoint."
                     )
                 } else {
                     ForEach(store.snapshot.quotas) { quota in
@@ -285,7 +285,7 @@ public struct FleetDashboardView: View {
                 if filtered.isEmpty {
                     emptyStateCard(
                         title: "No lanes in this view",
-                        detail: "When agent threads are active across your hosts, tap T3 on any lane to jump directly into the conversation."
+                        detail: "Claude Code sessions appear here once \"fleethud-agent claude-statusline\" is your status line. Sessions started in T3 Code open with one tap."
                     )
                 } else {
                     ForEach(filtered) { lane in
@@ -382,7 +382,7 @@ public struct FleetDashboardView: View {
                     Text("Cloud Sync & collector endpoint")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(SiennaTheme.inkPrimary)
-                    Text("Connect to FleetHUD Cloud Console (`fleethud.iglustar.io/api/fleet/snapshot`) or a Tailscale `fleethud-agent` JSON endpoint. Bearer tokens are stored in Apple Keychain.")
+                    Text("Connect to FleetHUD Cloud Console (`fleethud.iglustar.io/api/fleet/snapshot`) or to your own hub, for example `http://127.0.0.1:9420/v1/fleet`. Bearer tokens are stored in Apple Keychain.")
                         .font(.caption)
                         .foregroundStyle(SiennaTheme.inkSecondary)
 

@@ -39,6 +39,7 @@ type HostTelemetry struct {
 	ActiveLaneCount int                `json:"activeLaneCount"`
 	CPUHistory      []float64          `json:"cpuHistory"`
 	ErrorMessage    *string            `json:"errorMessage,omitempty"`
+	GPUs            []GPUTelemetry     `json:"gpus,omitempty"`
 }
 
 type HealthResponse struct {

@@ -1,5 +1,7 @@
 # Positioning & Roadmap
 
+> Background thinking. The current offer and launch steps are in [`LAUNCH_PACK.md`](LAUNCH_PACK.md).
+
 ## 1. Positioning
 - **Category**: Native Apple telemetry HUD for multi-machine AI coding fleets.
 - **Core Hook**: *"See every machine, every AI quota window, and every active agent lane in one glanceable macOS menu bar and iOS widget."*
@@ -9,8 +11,8 @@
   3. Homelab & Tailscale builders who want native SwiftUI polish instead of heavy Grafana tabs.
 
 ## 2. Differentiation
-- **Native Swift 6 / SwiftUI**: Instant launch, <25 MB RAM footprint, real macOS MenuBarExtra + iOS Widgets + Lock Screen gauges.
-- **Read-only Go agent**: Single static binary, zero root privileges, works over Tailscale with zero cloud telemetry dependency.
+- **Native Swift 6 / SwiftUI**: Instant launch, real macOS MenuBarExtra + iOS Widgets + Lock Screen gauges.
+- **Read-only Go agent**: Single static binary, zero root privileges, one machine can act as hub for the rest, works over Tailscale with zero cloud telemetry dependency.
 - **Warm Sienna Instrument UI**: Stands apart visually on social feeds saturated with dark purple neon dashboards.
 
 ## 3. Launch Sequencing (Zero-Spend Day-1 -> Public Beta)

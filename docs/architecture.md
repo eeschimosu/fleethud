@@ -44,17 +44,18 @@ All adapters normalize into a single versioned `Sendable & Codable` JSON contrac
 - `schemaVersion`: `1`
 - `generatedAt`: ISO-8601 UTC timestamp
 - `hosts[]`: `id`, `name`, `role`, `os`, `reachability` (`online | degraded | offline`), `lastSeenAt`, `uptimeSeconds`, `cpuPercent`, `loadAverage1m`, `memoryUsedGB`, `memoryTotalGB`, `swapUsedGB`, `swapTotalGB`, `diskUsedGB`, `diskTotalGB`, `failedUnits[]`, `backup` (`state`, `lastSuccessAt`, `target`), `activeLaneCount`, `cpuHistory[]` (sparkline points)
+- `hosts[].gpus[]` (optional): `name`, `utilPercent`, `memoryUsedGB`, `memoryTotalGB`, `temperatureC`
 - `quotas[]`: `id`, `provider` (`claude | codex | gemini | other`), `accountLabel`, `planName`, `windowLabel`, `usedPercent`, `resetsAt`, `burnRatePerHour`, `activeLanes`, `status`
 - `lanes[]`: `id`, `title`, `hostId`, `hostName`, `agentName`, `provider`, `branch`, `repo`, `state` (`running | waitingReview | blocked | idle`), `prNumber`, `prCheckState` (`passing | running | failing | none`), `updatedAt`, `t3DeepLink`
 
 ## 4. Telemetry Adapters
 1. **`LocalMacTelemetryProvider`**: Native Darwin `host_statistics64`, `sysctl` (`vm.swapusage`, `vm.loadavg`, `hw.memsize`, `kern.boottime`), and `FileManager` volume attributes. Zero shell invocations, zero privileges required.
-2. **`HTTPJSONTelemetryProvider`**: Pulls read-only snapshots from `fleethud-agent` or a fleet aggregator over Tailscale/HTTPS with strict 4-second timeout, optional Bearer token from Keychain (never stored in code/UserDefaults), and explicit offline/stale-age degradation.
+2. **`HTTPJSONTelemetryProvider`**: Pulls read-only snapshots from `fleethud-agent` or a hub (`fleethud-agent --fleet-file`, which merges its peers on `GET /v1/fleet`) over Tailscale/HTTPS with strict 4-second timeout, optional Bearer token from Keychain (never stored in code/UserDefaults), and explicit offline/stale-age degradation.
 3. **`MockFleetProvider`**: Deterministic multi-host demo scenarios (`healthy`, `quotaPressure`, `degradedOffline`) powering first-run onboarding, SwiftUI previews, XCTest/Swift Testing suites, and QA fault injection.
 
 ## 5. Deep Links into T3 Code
 Every lane carries a structured `t3code://thread/<threadId>?host=<hostId>` URL (validated via `DeepLinkBuilder` to allow only `t3code` or `https` schemes). Tapping a lane opens T3 Code directly on macOS or iOS; if the scheme is unregistered on a fresh device, FleetHUD copies the thread link and displays a subtle confirmation banner.
 
 ## 6. Security & Non-Goals
-- **Read-only by construction**: `fleethud-agent` exposes only `GET /v1/health` and `GET /v1/host`. No POST/PUT/DELETE endpoints, no command execution endpoints, no secret scraping.
+- **Read-only by construction**: `fleethud-agent` exposes only `GET /v1/health`, `/v1/host`, `/v1/activity` and `/v1/fleet`. No POST/PUT/DELETE endpoints, no command execution endpoints, no secret scraping.
 - **No tracked secrets**: Personal hostnames, Tailscale IPs, and tokens live exclusively in local Keychain or environment variables outside git.

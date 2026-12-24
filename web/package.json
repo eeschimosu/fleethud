@@ -13,6 +13,7 @@
     "check": "oxlint src && astro check",
     "db:migrate:local": "wrangler d1 execute fleethud-db --local -y --file=./drizzle/0001_init.sql && wrangler d1 execute fleethud-db --local -y --file=./drizzle/0002_phase4_hardening.sql",
     "db:migrate:remote": "wrangler d1 execute fleethud-db --remote -y --file=./drizzle/0001_init.sql && wrangler d1 execute fleethud-db --remote -y --file=./drizzle/0002_phase4_hardening.sql",
+    "test:unit": "node --test tests/unit/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

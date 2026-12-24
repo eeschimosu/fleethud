@@ -265,7 +265,7 @@ export const OPENAPI_SPEC = {
         operationId: "mcpJsonRpc",
         summary: "Streamable HTTP MCP JSON-RPC 2.0 endpoint",
         description:
-          "Supports initialize, ping, tools/list, and tools/call. Public demo cluster and alert-rule schema tools work openly; get_fleet_snapshot strictly requires Bearer or session auth (401).",
+          "Supports initialize, ping, tools/list, and tools/call. The demo cluster, alert-rule schema and generate_fleet_setup tools work openly; get_fleet_snapshot strictly requires Bearer or session auth (401).",
         responses: {
           "200": { description: "JSON-RPC 2.0 response" },
           "401": { description: "Authentication required for real fleet queries" },

@@ -4,6 +4,20 @@ import { drizzle } from "drizzle-orm/d1";
 import { FLEET_SCENARIOS, type ScenarioKey } from "../data/fleetFixtures";
 import * as schema from "../db/schema";
 import {
+  buildSetup,
+  type ConnectMethod,
+  type InstallMethod,
+  setupAsText,
+} from "../lib/fleet-setup";
+import {
+  clampAccounts,
+  type FleetSpec,
+  MACHINE_KINDS,
+  MAX_ACCOUNTS,
+  MAX_MACHINES,
+  parseMachines,
+} from "../lib/fleet-spec";
+import {
   jsonResponse,
   readJsonObject,
   requireSessionOrBearerUser,
@@ -65,6 +79,42 @@ const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "generate_fleet_setup",
+    description:
+      "Turn a list of machines into the exact commands and fleet.json that connect them to FleetHUD through Homebrew, Nix or SSH. Returns text only and runs nothing.",
+    inputSchema: {
+      type: "object",
+      required: ["machines"],
+      properties: {
+        machines: {
+          type: "array",
+          minItems: 1,
+          maxItems: MAX_MACHINES,
+          description: "The first Mac becomes the hub that the app connects to.",
+          items: {
+            type: "object",
+            required: ["kind"],
+            properties: {
+              kind: { type: "string", enum: MACHINE_KINDS },
+              name: { type: "string", maxLength: 32, description: "Its SSH host name." },
+            },
+            additionalProperties: false,
+          },
+        },
+        method: { type: "string", enum: ["brew", "nix", "ssh"], description: "Defaults to brew." },
+        connect: {
+          type: "string",
+          enum: ["tunnel", "tailscale"],
+          description: "How the hub reaches the others. Defaults to an SSH tunnel.",
+        },
+        tailnet: { type: "string", description: "For Tailscale, e.g. tail1a2b.ts.net." },
+        claudeAccounts: { type: "integer", minimum: 0, maximum: MAX_ACCOUNTS },
+        codexAccounts: { type: "integer", minimum: 0, maximum: MAX_ACCOUNTS },
+      },
       additionalProperties: false,
     },
   },
@@ -281,6 +331,30 @@ export const POST: APIRoute = async (context) => {
         return rpcOk(body.id, {
           content: [{ type: "text", text: JSON.stringify(schemaDoc, null, 2) }],
           structuredContent: schemaDoc,
+        });
+      }
+
+      if (toolName === "generate_fleet_setup") {
+        const spec: FleetSpec = {
+          machines: parseMachines(args.machines),
+          claude: clampAccounts(args.claudeAccounts ?? 1),
+          codex: clampAccounts(args.codexAccounts),
+        };
+        if (spec.machines.length === 0) {
+          return rpcError(
+            body.id,
+            -32602,
+            `machines needs at least one entry with a kind of: ${MACHINE_KINDS.join(", ")}.`,
+          );
+        }
+        const method: InstallMethod =
+          args.method === "nix" || args.method === "ssh" ? args.method : "brew";
+        const connect: ConnectMethod = args.connect === "tailscale" ? "tailscale" : "tunnel";
+        const tailnet = typeof args.tailnet === "string" ? args.tailnet : undefined;
+        const steps = buildSetup(spec, { method, connect, tailnet });
+        return rpcOk(body.id, {
+          content: [{ type: "text", text: setupAsText(steps) }],
+          structuredContent: { steps },
         });
       }
 
