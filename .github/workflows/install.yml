@@ -1,0 +1,95 @@
+# Runs every install path the site and README hand out, on clean machines.
+name: Install paths
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "agent/**"
+      - "Formula/**"
+      - "nix/**"
+      - "flake.*"
+      - "scripts/ssh-install.sh"
+      - "web/public/install.sh"
+      - ".github/workflows/install.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: Homebrew (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tap this checkout and install
+        run: |
+          if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+            echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+            export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+          fi
+          git checkout -B main
+          brew tap eeschimosu/fleethud "$GITHUB_WORKSPACE"
+          brew install eeschimosu/fleethud/fleethud-agent
+      - run: brew test eeschimosu/fleethud/fleethud-agent
+      - run: brew style eeschimosu/fleethud
+
+  nix:
+    name: Nix flake
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix run . -- --version
+
+  ssh:
+    name: SSH installer and hub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Make this runner reachable as a remote machine
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
+          cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys && chmod go-w ~
+          printf 'Host gpu-01\n  HostName 127.0.0.1\n  StrictHostKeyChecking accept-new\n' >> ~/.ssh/config
+          sudo loginctl enable-linger "$USER"
+          sudo systemctl start ssh
+      - name: Install, then install again over the running one
+        run: scripts/ssh-install.sh gpu-01 && scripts/ssh-install.sh gpu-01
+      - name: Read it from a hub through a tunnel
+        run: |
+          ssh -fN -o ExitOnForwardFailure=yes -L 9421:127.0.0.1:9420 gpu-01
+          echo '{"name":"CI","id":"hub","peers":[{"id":"gpu-01","url":"http://127.0.0.1:9421"}]}' > fleet.json
+          (cd agent && go build -o ../hub ./cmd/fleethud-agent)
+          ./hub --check --fleet-file fleet.json
+          ./hub --listen 127.0.0.1:9500 --fleet-file fleet.json &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:9500/v1/fleet |
+            jq -e '[.hosts[] | {id, reachability}] | . == [{id:"hub",reachability:"online"},{id:"gpu-01",reachability:"online"}]'
+
+  script:
+    name: install.sh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      # GOPROXY=direct, because the module proxy may still serve the previous commit
+      - run: GOPROXY=direct sh web/public/install.sh
+      - run: ~/.local/bin/fleethud-agent --version
