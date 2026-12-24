@@ -81,6 +81,15 @@ func TestQuotaDisappearsAfterItsWindowResets(t *testing.T) {
 	}
 }
 
+func TestQuotaWithAnImpossibleDateStillEncodes(t *testing.T) {
+	now := time.Now()
+	yearZero := time.Date(0, 1, 1, 0, 0, 0, 0, time.FixedZone("", 14*3600))
+	q := usableQuotas([]QuotaAccount{{ID: "a", AccountLabel: "A", ObservedAt: yearZero, ResetsAt: now.Add(time.Hour)}}, now)
+	if _, err := json.Marshal(q); err != nil || len(q) != 1 {
+		t.Fatalf("%v %+v", err, q)
+	}
+}
+
 func TestCodexQuotaComesFromNewestLogLine(t *testing.T) {
 	home, now := t.TempDir(), time.Now()
 	event := func(at time.Time, limit string, used string) string {

@@ -139,9 +139,12 @@ func usableQuotas(in []QuotaAccount, now time.Time) []QuotaAccount {
 		if q.ID == "" || q.AccountLabel == "" || !q.ResetsAt.After(now) || q.ResetsAt.After(now.Add(longestQuotaWindow)) {
 			continue
 		}
-		// A clock that runs ahead must not win over newer readings for good.
+		// A clock that runs ahead must not win over newer readings for good, and a year outside
+		// 0 to 9999 cannot be written as JSON.
 		if q.ObservedAt.After(now) {
 			q.ObservedAt = now
+		} else if q.ObservedAt.Before(now.Add(-longestQuotaWindow)) {
+			q.ObservedAt = time.Time{}
 		}
 		q.BurnRatePerHr = clampTo(q.BurnRatePerHr, 1e4)
 		if !knownProviders[q.Provider] {
