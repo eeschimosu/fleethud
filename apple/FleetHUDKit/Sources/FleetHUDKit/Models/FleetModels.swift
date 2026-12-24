@@ -208,6 +208,11 @@ public struct AlertRuleSet: Codable, Sendable, Hashable {
 }
 
 /// One graphics card. Memory is zero when the driver does not report it, as on Apple silicon.
+/// Percentages from the network. `Int(_:)` traps on a huge value, so none may get past decoding.
+private func safePercent(_ value: Double) -> Double {
+    value.isFinite ? min(100, max(0, value)) : 0
+}
+
 public struct GPUTelemetry: Codable, Sendable, Hashable {
     public let name: String
     public let utilPercent: Double
@@ -216,9 +221,19 @@ public struct GPUTelemetry: Codable, Sendable, Hashable {
 
     public init(name: String, utilPercent: Double, memoryUsedGB: Double = 0, memoryTotalGB: Double = 0) {
         self.name = name
-        self.utilPercent = utilPercent
+        self.utilPercent = safePercent(utilPercent)
         self.memoryUsedGB = memoryUsedGB
         self.memoryTotalGB = memoryTotalGB
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            name: try c.decode(String.self, forKey: .name),
+            utilPercent: try c.decode(Double.self, forKey: .utilPercent),
+            memoryUsedGB: try c.decode(Double.self, forKey: .memoryUsedGB),
+            memoryTotalGB: try c.decode(Double.self, forKey: .memoryTotalGB)
+        )
     }
 }
 
@@ -314,7 +329,7 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         reachability = try c.decode(HostReachability.self, forKey: .reachability)
         lastSeenAt = try c.decode(Date.self, forKey: .lastSeenAt)
         uptimeSeconds = try c.decode(Int.self, forKey: .uptimeSeconds)
-        cpuPercent = try c.decode(Double.self, forKey: .cpuPercent)
+        cpuPercent = safePercent(try c.decode(Double.self, forKey: .cpuPercent))
         loadAverage1m = try c.decode(Double.self, forKey: .loadAverage1m)
         memoryUsedGB = try c.decode(Double.self, forKey: .memoryUsedGB)
         memoryTotalGB = try c.decode(Double.self, forKey: .memoryTotalGB)
@@ -325,7 +340,7 @@ public struct HostTelemetry: Identifiable, Codable, Sendable, Hashable {
         failedUnits = try c.decode([SystemUnitStatus].self, forKey: .failedUnits)
         backup = try c.decode(BackupTelemetry.self, forKey: .backup)
         activeLaneCount = try c.decode(Int.self, forKey: .activeLaneCount)
-        cpuHistory = try c.decode([Double].self, forKey: .cpuHistory)
+        cpuHistory = try c.decode([Double].self, forKey: .cpuHistory).map(safePercent)
         errorMessage = try c.decodeIfPresent(String.self, forKey: .errorMessage)
         gpus = try c.decodeIfPresent([GPUTelemetry].self, forKey: .gpus) ?? []
         unitsState = try c.decodeIfPresent(UnitsCheckState.self, forKey: .unitsState)
@@ -427,10 +442,25 @@ public struct QuotaAccount: Identifiable, Codable, Sendable, Hashable {
         self.accountLabel = accountLabel
         self.planName = planName
         self.windowLabel = windowLabel
-        self.usedPercent = usedPercent
+        self.usedPercent = safePercent(usedPercent)
         self.resetsAt = resetsAt
         self.burnRatePerHour = burnRatePerHour
         self.activeLanes = activeLanes
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(String.self, forKey: .id),
+            provider: try c.decode(AIProviderKind.self, forKey: .provider),
+            accountLabel: try c.decode(String.self, forKey: .accountLabel),
+            planName: try c.decode(String.self, forKey: .planName),
+            windowLabel: try c.decode(String.self, forKey: .windowLabel),
+            usedPercent: try c.decode(Double.self, forKey: .usedPercent),
+            resetsAt: try c.decode(Date.self, forKey: .resetsAt),
+            burnRatePerHour: try c.decode(Double.self, forKey: .burnRatePerHour),
+            activeLanes: try c.decode(Int.self, forKey: .activeLanes)
+        )
     }
 
     public var remainingPercent: Double {

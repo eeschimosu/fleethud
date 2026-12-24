@@ -85,11 +85,12 @@ The apps connect to one address. Give that machine a fleet file and it reads the
 
 ```bash
 ssh -fN -L 9421:127.0.0.1:9420 gpu-01        # or `tailscale serve --bg 9420` on gpu-01
+export BUILD_02_TOKEN="..." FLEETHUD_AGENT_TOKEN="$(openssl rand -hex 24)"
 fleethud-agent --check --fleet-file fleet.json
 fleethud-agent --fleet-file fleet.json
 ```
 
-Then set `http://127.0.0.1:9420/v1/fleet` in the app's **Source** tab. Plain `http://` peers are accepted only on loopback and Tailscale addresses. Tokens go in `tokenEnv` or `tokenFile`, never in the file itself. A peer that stops answering is shown as offline, with its readings cleared.
+Then set `http://127.0.0.1:9420/v1/fleet` in the app's **Source** tab. Plain `http://` peers are accepted only on loopback and Tailscale addresses. Tokens go in `tokenEnv` or `tokenFile`, never in the file itself, and a hub whose peers use tokens needs its own `FLEETHUD_AGENT_TOKEN`. A peer that stops answering is shown as offline, with its readings cleared.
 
 #### AI quotas and running lanes
 

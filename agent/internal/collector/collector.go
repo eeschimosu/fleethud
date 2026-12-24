@@ -259,8 +259,8 @@ func (c *Collector) allowReadOnlyRequest(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "read-only telemetry endpoint", http.StatusMethodNotAllowed)
 		return false
 	}
-	if !c.hasAuthToken && !hostHeaderAllowed(r.Host) {
-		http.Error(w, "unexpected Host header", http.StatusMisdirectedRequest)
+	if !c.hasAuthToken && !c.hostHeaderAllowed(r.Host) {
+		http.Error(w, "unexpected Host header; set FLEETHUD_AGENT_TOKEN to use other names", http.StatusMisdirectedRequest)
 		return false
 	}
 	if c.hasAuthToken {
@@ -279,28 +279,28 @@ func isLoopbackHost(host string) bool {
 }
 
 // hostHeaderAllowed stops DNS rebinding: without a token, a web page that points its own domain
-// at 127.0.0.1 could otherwise read this machine through the visitor's browser.
-func hostHeaderAllowed(hostport string) bool {
+// at 127.0.0.1 could otherwise read this machine through the visitor's browser. An IP address
+// needs no DNS, only Tailscale answers for ts.net, and the rest must be this machine's own name.
+func (c *Collector) hostHeaderAllowed(hostport string) bool {
 	host := hostport
 	if h, _, err := net.SplitHostPort(hostport); err == nil {
 		host = h
 	}
 	host = strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
-	if net.ParseIP(host) != nil || !strings.Contains(host, ".") {
-		return true
-	}
-	for _, suffix := range []string{".ts.net", ".local", ".lan", ".internal", ".home.arpa"} {
-		if strings.HasSuffix(host, suffix) {
-			return true
-		}
-	}
-	return false
+	own := strings.ToLower(c.cfg.HostName)
+	return net.ParseIP(host) != nil || host == "localhost" || strings.HasSuffix(host, ".ts.net") ||
+		host == own || host == own+".local"
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
+	body, err := json.Marshal(value)
+	if err != nil {
+		http.Error(w, "could not encode the reading", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
+	_, _ = w.Write(append(body, '\n'))
 }
 
 func round1(v float64) float64 {

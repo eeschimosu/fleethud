@@ -3,10 +3,12 @@ package collector
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -181,12 +183,13 @@ func TestFleetFileRejectsUnsafePeers(t *testing.T) {
 }
 
 func TestEveryEndpointIsReadOnlyAndRejectsRebinding(t *testing.T) {
-	h := New(Config{HostID: "mac"}).Handler()
+	h := New(Config{HostID: "mac", HostName: "mac"}).Handler()
 	for _, path := range []string{"/v1/health", "/v1/host", "/v1/activity", "/v1/fleet"} {
 		for _, tc := range []struct {
 			method, host string
 			want         int
 		}{{"GET", "127.0.0.1:9420", 200}, {"GET", "mac.tail1234.ts.net", 200}, {"GET", "[::1]:9420", 200},
+			{"GET", "mac:9420", 200}, {"GET", "mac.local", 200}, {"GET", "other", 421}, {"GET", "other.local", 421}, {"GET", "mac.lan", 421},
 			{"GET", "evil.example:9420", 421}, {"POST", "127.0.0.1", 405}, {"DELETE", "127.0.0.1", 405}} {
 			req := httptest.NewRequest(tc.method, path, nil)
 			req.Host = tc.host
@@ -195,6 +198,61 @@ func TestEveryEndpointIsReadOnlyAndRejectsRebinding(t *testing.T) {
 			if rec.Code != tc.want {
 				t.Errorf("%s %s Host %s: got %d, want %d", tc.method, path, tc.host, rec.Code, tc.want)
 			}
+		}
+	}
+}
+
+func TestOnePeerCannotSpoilTheSnapshot(t *testing.T) {
+	now := time.Now()
+	reply := map[string]string{
+		"/v1/host": `{"id":"x","reachability":"online","unitsState":"??","cpuPercent":1e300,"memoryUsedGB":-4,"cpuHistory":[1e300],
+			"gpus":[{"name":"g","utilPercent":1e300}],"backup":{"state":"perfect","lastSuccessAt":"9999-12-31T23:59:59Z"}}`,
+		"/v1/activity": `{"quotas":[{"id":"claude-5h","provider":"claude","accountLabel":"Claude","usedPercent":1,"observedAt":"9999-01-01T00:00:00Z","resetsAt":"9999-01-01T00:00:00Z"}]}`,
+	}
+	peer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(reply[r.URL.Path])) }))
+	defer peer.Close()
+	cfg := FleetConfig{Peers: []Peer{{ID: "odd", base: peer.URL}}}
+	s := New(Config{HostID: "mac", Fleet: cfg}).Fleet(context.Background(), now)
+	h := s.Hosts[1]
+	if h.CPUPercent != 100 || h.CPUHistory[0] != 100 || h.GPUs[0].UtilPercent != 100 || h.MemoryUsedGB != 0 ||
+		h.UnitsState != "unavailable" || h.Backup.State != "unknown" || h.Backup.LastSuccessAt != nil || len(s.Quotas) != 0 {
+		t.Fatalf("not cleaned: %+v %+v", h, s.Quotas)
+	}
+	if _, err := json.Marshal(s); err != nil {
+		t.Fatal(err)
+	}
+
+	reply["/v1/host"] = `{"id":"x","reachability":"excellent"}`
+	if h := New(Config{HostID: "mac", Fleet: cfg}).Fleet(context.Background(), now).Hosts[1]; h.Reachability != "offline" {
+		t.Fatalf("an unknown state must read as offline: %+v", h)
+	}
+}
+
+func TestPlainHTTPStaysOnLoopbackOrTailnet(t *testing.T) {
+	srv := httptest.NewUnstartedServer(http.NotFoundHandler())
+	l, err := net.Listen("tcp", "0.0.0.0:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.Listener.Close()
+	srv.Listener = l
+	srv.Start()
+	defer srv.Close()
+	port := strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
+	if conn, err := dialEncryptedOnly(context.Background(), "tcp", "127.0.0.1:"+port); err != nil {
+		t.Fatal(err)
+	} else {
+		conn.Close()
+	}
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		ip := a.(*net.IPNet).IP.To4()
+		if ip == nil || ip.IsLoopback() || isTailnetIP(ip) {
+			continue
+		}
+		if conn, err := dialEncryptedOnly(context.Background(), "tcp", net.JoinHostPort(ip.String(), port)); err == nil {
+			conn.Close()
+			t.Fatalf("sent plain http to %s", ip)
 		}
 	}
 }

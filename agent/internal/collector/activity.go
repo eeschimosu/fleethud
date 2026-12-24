@@ -23,6 +23,7 @@ const (
 	activityCacheTTL     = 15 * time.Second
 	laneRunningWindow    = 10 * time.Minute
 	laneForgetAfter      = 6 * time.Hour
+	longestQuotaWindow   = 32 * 24 * time.Hour
 )
 
 var knownProviders = map[string]bool{"claude": true, "codex": true, "gemini": true, "other": true}
@@ -135,9 +136,14 @@ func usableQuotas(in []QuotaAccount, now time.Time) []QuotaAccount {
 	for _, q := range in {
 		q.ID = Slug(q.ID)
 		q.AccountLabel = clip(q.AccountLabel, 48)
-		if q.ID == "" || q.AccountLabel == "" || !q.ResetsAt.After(now) {
+		if q.ID == "" || q.AccountLabel == "" || !q.ResetsAt.After(now) || q.ResetsAt.After(now.Add(longestQuotaWindow)) {
 			continue
 		}
+		// A clock that runs ahead must not win over newer readings for good.
+		if q.ObservedAt.After(now) {
+			q.ObservedAt = now
+		}
+		q.BurnRatePerHr = clampTo(q.BurnRatePerHr, 1e4)
 		if !knownProviders[q.Provider] {
 			q.Provider = "other"
 		}

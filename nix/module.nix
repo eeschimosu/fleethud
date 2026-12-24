@@ -102,7 +102,6 @@ in
           ProgramArguments = command;
           RunAtLoad = true;
           KeepAlive = true;
-          StandardErrorPath = "/tmp/fleethud-agent.log";
         };
       }
   );

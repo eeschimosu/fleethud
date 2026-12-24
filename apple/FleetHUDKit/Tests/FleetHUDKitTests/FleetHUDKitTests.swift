@@ -260,5 +260,15 @@ struct FleetHUDKitTests {
         #expect(snapshot.quotas[0].severity == .healthy)
         #expect(snapshot.lanes[0].t3DeepLink == nil)
         #expect(snapshot.lanes[0].contextLine == "gpu-01 · Opus · core-api")
+
+        // Int(_:) traps on a huge Double, so a broken collector must not be able to send one through
+        let absurd = json
+            .replacingOccurrences(of: "\"cpuPercent\":31.5", with: "\"cpuPercent\":1e300")
+            .replacingOccurrences(of: "\"utilPercent\":71", with: "\"utilPercent\":1e300")
+            .replacingOccurrences(of: "\"usedPercent\":63.5", with: "\"usedPercent\":-1e300")
+        let clamped = try HTTPJSONTelemetryProvider.makeDecoder().decode(FleetSnapshot.self, from: Data(absurd.utf8))
+        #expect(clamped.hosts[0].cpuPercent == 100)
+        #expect(clamped.hosts[0].gpus.first?.utilPercent == 100)
+        #expect(clamped.quotas[0].usedPercent == 0)
     }
 }

@@ -52,7 +52,7 @@ func main() {
 	backupFile := flag.String("backup-status-file", "", "Optional path to read-only JSON file reporting last backup status")
 	tlsCert := flag.String("tls-cert", "", "Optional path to TLS certificate PEM file to serve HTTPS")
 	tlsKey := flag.String("tls-key", "", "Optional path to TLS private key PEM file to serve HTTPS")
-	allowUnauth := flag.Bool("allow-unauthenticated", false, "Explicitly permit binding a non-loopback address without FLEETHUD_AGENT_TOKEN")
+	allowUnauth := flag.Bool("allow-unauthenticated", false, "Run without FLEETHUD_AGENT_TOKEN on a non-loopback address, or as a hub whose peers use tokens")
 	fleetFile := flag.String("fleet-file", "", "Optional JSON file listing other fleethud-agents; GET /v1/fleet then returns the whole fleet")
 	dataDir := flag.String("data-dir", defaultDataDir(), "Directory with quotas/*.json and lanes/*.json (written by the claude-statusline command or your own scripts)")
 	pushURL := flag.String("push-url", "", "Optional FleetHUD Console ingest URL. Off by default; needs --push-host-id and FLEETHUD_PUSH_TOKEN")
@@ -83,6 +83,9 @@ func main() {
 		if fleet, err = collector.LoadFleetConfig(*fleetFile); err != nil {
 			log.Fatalf("fleet file: %v", err)
 		}
+	}
+	if token == "" && fleet.UsesTokens() && !*allowUnauth {
+		log.Fatal("a peer in the fleet file needs a token, but this hub would hand its readings to anyone who can reach it (set FLEETHUD_AGENT_TOKEN or pass --allow-unauthenticated)")
 	}
 	if *hostID == "" {
 		*hostID = fleet.ID

@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -45,7 +47,12 @@ type Peer struct {
 	token string
 }
 
-var tailnetRange = net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
+var (
+	tailnetRange  = net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
+	tailnetRange6 = net.IPNet{IP: net.ParseIP("fd7a:115c:a1e0::"), Mask: net.CIDRMask(48, 128)}
+)
+
+func isTailnetIP(ip net.IP) bool { return tailnetRange.Contains(ip) || tailnetRange6.Contains(ip) }
 
 // plainHTTPAllowed keeps readings and tokens off open networks. Loopback (an SSH tunnel ends
 // there) and Tailscale addresses are already encrypted underneath.
@@ -53,8 +60,13 @@ func plainHTTPAllowed(host string) bool {
 	if isLoopbackHost(host) || strings.HasSuffix(strings.ToLower(host), ".ts.net") {
 		return true
 	}
-	ip := net.ParseIP(host).To4()
-	return ip != nil && tailnetRange.Contains(ip)
+	ip := net.ParseIP(host)
+	return ip != nil && isTailnetIP(ip)
+}
+
+// UsesTokens reports whether any peer is protected by a token.
+func (f FleetConfig) UsesTokens() bool {
+	return slices.ContainsFunc(f.Peers, func(p Peer) bool { return p.token != "" })
 }
 
 // LoadFleetConfig reads and validates a fleet file, resolving token references.
@@ -112,7 +124,32 @@ func LoadFleetConfig(path string) (FleetConfig, error) {
 // A redirect could carry the token somewhere the fleet file never named, so none is followed.
 func refuseRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
-var peerClient = &http.Client{CheckRedirect: refuseRedirect}
+var (
+	peerClient      = &http.Client{CheckRedirect: refuseRedirect}
+	plainPeerClient = &http.Client{CheckRedirect: refuseRedirect, Transport: &http.Transport{
+		DialContext:     dialEncryptedOnly,
+		MaxIdleConns:    maxPeers,
+		IdleConnTimeout: 90 * time.Second,
+	}}
+)
+
+// dialEncryptedOnly is for plain http peers. A name says nothing about the route, so it checks
+// that both ends of the open connection are on loopback or on the tailnet before anything is sent.
+func dialEncryptedOnly(ctx context.Context, network, addr string) (net.Conn, error) {
+	var d net.Dialer
+	conn, err := d.DialContext(ctx, network, addr)
+	if err != nil {
+		return nil, err
+	}
+	local, _ := conn.LocalAddr().(*net.TCPAddr)
+	remote, _ := conn.RemoteAddr().(*net.TCPAddr)
+	if local != nil && remote != nil &&
+		((local.IP.IsLoopback() && remote.IP.IsLoopback()) || (isTailnetIP(local.IP) && isTailnetIP(remote.IP))) {
+		return conn, nil
+	}
+	conn.Close()
+	return nil, errors.New("plain http would leave the tailnet; is Tailscale running?")
+}
 
 func fetchPeerJSON(ctx context.Context, p Peer, path string, into any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.base+path, nil)
@@ -122,7 +159,11 @@ func fetchPeerJSON(ctx context.Context, p Peer, path string, into any) error {
 	if p.token != "" {
 		req.Header.Set("Authorization", "Bearer "+p.token)
 	}
-	res, err := peerClient.Do(req)
+	client := peerClient
+	if req.URL.Scheme == "http" {
+		client = plainPeerClient
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		var ue *url.Error
 		if errors.As(err, &ue) {
@@ -143,6 +184,47 @@ func fetchPeerJSON(ctx context.Context, p Peer, path string, into any) error {
 	return nil
 }
 
+func oneOf(v string, allowed ...string) bool { return slices.Contains(allowed, v) }
+
+func clampTo(v, max float64) float64 { return math.Min(max, math.Max(0, v)) }
+
+// cleanPeerHost keeps one odd peer from spoiling the whole snapshot: the apps reject a payload
+// with an unknown state in it, and an absurd number or date must not reach them either.
+func cleanPeerHost(h *HostTelemetry, now time.Time) error {
+	if h.ID == "" || !oneOf(h.Reachability, "online", "degraded") {
+		return errors.New("answered without a usable host reading")
+	}
+	if !oneOf(h.UnitsState, "verified", "unavailable", "unsupported") {
+		h.UnitsState = "unavailable"
+	}
+	if !oneOf(h.Backup.State, "fresh", "stale", "failed", "unknown") {
+		h.Backup.State = "unknown"
+	}
+	if t := h.Backup.LastSuccessAt; t != nil && (t.Year() < 2000 || t.After(now.Add(24*time.Hour))) {
+		h.Backup.State, h.Backup.LastSuccessAt = "unknown", nil
+	}
+	h.Role, h.OS, h.Arch, h.Backup.Target = clip(h.Role, 48), clip(h.OS, 64), clip(h.Arch, 24), clip(h.Backup.Target, 120)
+	h.CPUPercent = clampTo(h.CPUPercent, 100)
+	h.UptimeSeconds = max(0, min(h.UptimeSeconds, 1<<31-1))
+	for _, v := range []*float64{&h.LoadAverage1m, &h.MemoryUsedGB, &h.MemoryTotalGB, &h.SwapUsedGB, &h.SwapTotalGB, &h.DiskUsedGB, &h.DiskTotalGB} {
+		*v = clampTo(*v, 1e7)
+	}
+	h.CPUHistory = append([]float64{}, h.CPUHistory[:min(len(h.CPUHistory), 120)]...)
+	for i, v := range h.CPUHistory {
+		h.CPUHistory[i] = clampTo(v, 100)
+	}
+	h.FailedUnits = append([]SystemUnitStatus{}, h.FailedUnits[:min(len(h.FailedUnits), 50)]...)
+	for i, u := range h.FailedUnits {
+		h.FailedUnits[i] = SystemUnitStatus{ID: clip(u.ID, 120), Name: clip(u.Name, 120), Manager: clip(u.Manager, 24), State: clip(u.State, 24), Detail: clip(u.Detail, 240)}
+	}
+	h.GPUs = h.GPUs[:min(len(h.GPUs), 16)]
+	for i, g := range h.GPUs {
+		h.GPUs[i] = GPUTelemetry{Name: clip(g.Name, 64), UtilPercent: clampTo(g.UtilPercent, 100), MemoryUsedGB: clampTo(g.MemoryUsedGB, 1e5), MemoryTotalGB: clampTo(g.MemoryTotalGB, 1e5), TemperatureC: clampTo(g.TemperatureC, 200)}
+	}
+	h.ErrorMessage = nil
+	return nil
+}
+
 type peerReading struct {
 	host     HostTelemetry
 	activity Activity
@@ -154,8 +236,8 @@ func (c *Collector) readPeer(ctx context.Context, p Peer, now time.Time) peerRea
 	defer cancel()
 	var host HostTelemetry
 	err := fetchPeerJSON(ctx, p, "/v1/host", &host)
-	if err == nil && host.ID == "" {
-		err = errors.New("answered without a host reading")
+	if err == nil {
+		err = cleanPeerHost(&host, now)
 	}
 	if err != nil {
 		return peerReading{host: c.offlineHost(p, err)}
@@ -163,12 +245,6 @@ func (c *Collector) readPeer(ctx context.Context, p Peer, now time.Time) peerRea
 	host.ID, host.Name = p.ID, p.ID
 	if p.Role != "" {
 		host.Role = p.Role
-	}
-	if host.FailedUnits == nil {
-		host.FailedUnits = []SystemUnitStatus{}
-	}
-	if host.CPUHistory == nil {
-		host.CPUHistory = []float64{}
 	}
 	// The hub's clock decides freshness, so a peer with a wrong clock is not shown as stale.
 	host.LastSeenAt = now.UTC().Truncate(time.Second)
