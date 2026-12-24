@@ -41,7 +41,7 @@ jobs:
           brew tap eeschimosu/fleethud "$GITHUB_WORKSPACE"
           brew install eeschimosu/fleethud/fleethud-agent
       - run: brew test eeschimosu/fleethud/fleethud-agent
-      - run: brew style eeschimosu/fleethud
+      - run: brew style eeschimosu/fleethud/fleethud-agent
 
   nix:
     name: Nix flake
@@ -78,8 +78,10 @@ jobs:
           (cd agent && go build -o ../hub ./cmd/fleethud-agent)
           ./hub --check --fleet-file fleet.json
           ./hub --listen 127.0.0.1:9500 --fleet-file fleet.json &
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:9500/v1/fleet |
-            jq -e '[.hosts[] | {id, reachability}] | . == [{id:"hub",reachability:"online"},{id:"gpu-01",reachability:"online"}]'
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:9500/v1/fleet -o fleet-now.json
+          jq -c '.hosts[] | {id, reachability, os, memoryTotalGB, unitsState, failed: [.failedUnits[].name]}' fleet-now.json
+          # A runner image can have a failed unit of its own, which makes a machine "degraded"
+          jq -e '[.hosts[] | select(.reachability != "offline" and .memoryTotalGB > 0) | .id] == ["hub", "gpu-01"]' fleet-now.json
 
   script:
     name: install.sh
