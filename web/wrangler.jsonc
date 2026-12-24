@@ -9,7 +9,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "!/api/openapi.json", "/console", "/mcp"]
+    "run_worker_first": ["/api/*", "!/api/openapi.json", "/console", "/mcp", "/samples/*.mp4"]
   },
   "d1_databases": [
     {

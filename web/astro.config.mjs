@@ -13,6 +13,7 @@ export default defineConfig({
       enabled: true,
     },
     imageService: "passthrough",
+    workerEntryPoint: { path: "src/worker.ts" },
   }),
   vite: {
     plugins: [tailwindcss()],

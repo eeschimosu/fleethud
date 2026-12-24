@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { parseByteRange } from "../../src/lib/byte-range.ts";
+import { parseByteRange, rangeResponse } from "../../src/lib/byte-range.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
@@ -53,4 +53,29 @@ test("byte ranges follow RFC 9110", () => {
   for (const whole of [null, "", "bytes=-", "bytes=5-2", "bytes=0-1,4-5", "items=0-1"]) {
     assert.equal(parseByteRange(whole, 100), null, String(whole));
   }
+});
+
+test("a video asset is answered in byte ranges and keeps its own headers", async () => {
+  const asset = () =>
+    new Response("0123456789", {
+      headers: { "Content-Type": "video/mp4", ETag: '"v1"', "X-Frame-Options": "DENY" },
+    });
+  const ask = (headers: Record<string, string>) =>
+    rangeResponse(new Request("https://fleethud.test/samples/demo.mp4", { headers }), asset());
+
+  const part = await ask({ Range: "bytes=2-4" });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), "bytes 2-4/10");
+  assert.equal(part.headers.get("accept-ranges"), "bytes");
+  assert.equal(part.headers.get("x-frame-options"), "DENY");
+  assert.equal(await part.text(), "234");
+
+  const whole = await ask({});
+  assert.equal(whole.status, 200);
+  assert.equal(await whole.text(), "0123456789");
+  assert.equal((await ask({ Range: "bytes=2-4", "If-Range": '"old"' })).status, 200);
+  assert.equal((await ask({ Range: "bytes=2-4", "If-Range": '"v1"' })).status, 206);
+  const past = await ask({ Range: "bytes=10-" });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers.get("content-range"), "bytes */10");
 });

@@ -18,3 +18,27 @@ export function parseByteRange(
   if (start >= size) return "unsatisfiable";
   return { start, end: last ? Math.min(Number(last), size - 1) : size - 1 };
 }
+
+/** Answers a request for a video from its static asset, which on its own always arrives whole. */
+export async function rangeResponse(request: Request, asset: Response): Promise<Response> {
+  const file = await asset.arrayBuffer();
+  const etag = asset.headers.get("etag");
+  const headers = new Headers(asset.headers);
+  headers.delete("Content-Length");
+  headers.set("Accept-Ranges", "bytes");
+
+  // After an update, a browser holding half of the old file must start over
+  const ifRange = request.headers.get("if-range");
+  const range =
+    ifRange && ifRange !== etag
+      ? null
+      : parseByteRange(request.headers.get("range"), file.byteLength);
+
+  if (range === "unsatisfiable") {
+    headers.set("Content-Range", `bytes */${file.byteLength}`);
+    return new Response(null, { status: 416, headers });
+  }
+  if (!range) return new Response(file, { headers });
+  headers.set("Content-Range", `bytes ${range.start}-${range.end}/${file.byteLength}`);
+  return new Response(file.slice(range.start, range.end + 1), { status: 206, headers });
+}
