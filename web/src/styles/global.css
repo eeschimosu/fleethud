@@ -525,6 +525,30 @@ pre.code {
   border-radius: 999px;
 }
 
+/* One soft ring per reading, so "live" is something you see and not a label. */
+.dot-beat {
+  position: relative;
+}
+
+.dot-beat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: inherit;
+  animation: dot-beat 900ms var(--ease-out) both;
+}
+
+@keyframes dot-beat {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
 /* ---------- Hero desk: a Mac menu bar with the popover hanging from it ---------- */
 .desk {
   position: relative;
@@ -721,6 +745,33 @@ pre.code {
   .recorder-pin {
     padding-block: 4.5rem;
   }
+}
+
+/* ---------- Studio shot ---------- */
+.studio {
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+  box-shadow: var(--shadow);
+}
+
+/* On a phone the whole desk would shrink the popover to nothing, so stay on the laptop. */
+@media (max-width: 639px) {
+  .studio {
+    aspect-ratio: 5 / 4;
+    object-fit: cover;
+    object-position: 38% 50%;
+    border-radius: 20px;
+  }
+}
+
+.studio-dark,
+[data-theme="dark"] .studio-light {
+  display: none;
+}
+
+[data-theme="dark"] .studio-dark {
+  display: block;
 }
 
 /* ---------- Widgets ---------- */

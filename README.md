@@ -7,6 +7,13 @@
 [![Go 1.24](https://img.shields.io/badge/Go-1.24%20Zero--Dep-00ADD8?style=flat-square)](agent)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3F6212?style=flat-square)](LICENSE)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/public/studio/hero-dark.webp">
+  <img src="web/public/studio/hero-light.webp" alt="FleetHUD open under the menu bar of a laptop: four demo machines online, with CPU, RAM, swap, disk and three agent lanes" width="1920">
+</picture>
+
+<sub>Demo fleet, in a generated studio scene.</sub>
+
 Running parallel Claude Code, Codex, or Gemini sessions across a MacBook, a Linux worker box, and a CI runner creates three recurring blind spots: silent RAM/swap/disk pressure, uneven AI subscription quota cliffs, and failed `systemd`/`launchd` units you only discover 40 minutes after a run stalls.
 
 **FleetHUD** replaces heavy Grafana browser tabs with a tactile, light-by-default native instrument in your macOS menu bar and on your iPhone Lock Screen — backed by a read-only Go collector and an optional self-hostable Cloudflare Workers + D1 Cloud Sync Console.

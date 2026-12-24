@@ -39,4 +39,7 @@ All generated assets live under `assets/brand/` and are mirrored into the Xcode 
 - **App Icon (`AppIcon-1024.png`)**: Warm cream milled dial plate with a rounded anodized border, three ascending sienna-to-sage precision telemetry bars, and a crisp status indicator dot representing a 4-node fleet.
 - **macOS Menu Bar Template Icon**: Pure monochrome vector glyph (`18pt @1x/@2x/@3x`, `.isTemplate = true`) — 3 crisp telemetry bars + top pulse dot so macOS tints it automatically on light and dark menu bars.
 - **Web Favicon (`favicon.svg`, `favicon.png`)**: Matching simplified mark legible at 16x16.
-- **Open Graph Card (`og-image.png`, `1200x630`)**: Warm cream poster with bold wordmark, live fleet card illustration, and crisp value proposition.
+- **Studio hero (`web/public/studio/hero-light.webp`, `hero-dark.webp`, `1920x1080`)**: One laptop on one desk, in daylight and in the evening. The site shows the one that fits the theme, the README the one that fits the reader's system.
+- **Open Graph Card (`og-image.webp`, `1200x630`, with a PNG copy)**: The same desk in daylight, with the wordmark and the headline of the site.
+
+The desks in `assets/brand/studio/` were generated with Gemini and have an empty display. `web/scripts/render-studio.mjs` puts a screenshot of the running demo on it, so the interface and its text are never generated. Run the script again after the demo widget changes.

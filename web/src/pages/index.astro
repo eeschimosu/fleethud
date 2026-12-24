@@ -13,7 +13,9 @@ export const prerender = true;
 
 const canonicalUrl = siteUrl("/");
 const installScriptUrl = siteUrl("/install.sh");
-const ogImageUrl = siteUrl("/og-image.png");
+const ogImageUrl = siteUrl("/og-image.webp");
+const ogImageAlt =
+  "FleetHUD in the menu bar of a laptop on a cream desk: four machines online, with CPU, RAM, swap and disk";
 
 const FAQ_ITEMS = [
   {
@@ -89,9 +91,20 @@ const JSON_LD = {
       content="Every machine, quota reset, and agent lane, live in your Mac menu bar and on your iPhone."
     />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <!-- Same card for link previews that do not read WebP -->
+    <meta property="og:image" content={siteUrl("/og-image.png")} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <script type="application/ld+json" is:inline set:html={JSON.stringify(JSON_LD)} />
   </Fragment>
 
@@ -172,6 +185,26 @@ const JSON_LD = {
             </p>
           </div>
         </div>
+
+        <!-- Studio shot: photographed set, real interface. Follows the theme; only the visible one loads -->
+        <figure class="mt-14" data-reveal>
+          {
+            (["light", "dark"] as const).map((theme) => (
+              <img
+                src={`/studio/hero-${theme}.webp`}
+                alt="A laptop on a desk with the FleetHUD popover open under its menu bar: four machines online, CPU at 34%, RAM at 62%, no failed units, and three agent lanes"
+                width="1920"
+                height="1080"
+                loading="lazy"
+                decoding="async"
+                class={`studio studio-${theme}`}
+              />
+            ))
+          }
+          <figcaption class="sm mt-3 text-[var(--ink-3)]">
+            The demo fleet from the top of this page, set into a generated studio scene.
+          </figcaption>
+        </figure>
 
         <!-- Widget shelf: the same views in both appearances -->
         <div class="desk mt-14 px-4 py-10 sm:px-10 sm:py-14" data-reveal>

@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { FLEET_SCENARIOS, type DemoHost, type ScenarioKey } from "../data/fleetFixtures";
+import {
+  demoClock,
+  formatCountdown,
+  formatRemaining,
+  READING_EVERY_SECONDS,
+  readingAt,
+  rollingHistory,
+  secondsLeft,
+} from "../lib/demo-telemetry";
 import Meter, { MenuBarGlyph, meterFill, meterText } from "./Meter";
 
 interface WebModelContextTool {
@@ -26,23 +35,18 @@ function statusDotColor(status: DemoHost["status"]): string {
   return "var(--ok-fill)";
 }
 
-function formatHMS(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-}
-
+/** CPU over the last readings: a soft fill, the line, and a pen point on the newest value. */
 function Sparkline({ points, color }: { points: number[]; color: string }) {
-  const width = 88;
-  const height = 26;
-  const step = points.length > 1 ? width / (points.length - 1) : width;
-  const coords = points.map((v, i) => {
-    const x = i * step;
-    const y = height - (Math.min(100, Math.max(0, v)) / 100) * (height - 4) - 2;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
+  const width = 96;
+  const height = 32;
+  const inset = 4;
+  const step = (width - inset * 2) / Math.max(1, points.length - 1);
+  const coords = points.map((v, i) => ({
+    x: inset + i * step,
+    y: height - inset - (Math.min(100, Math.max(0, v)) / 100) * (height - inset * 2),
+  }));
+  const line = coords.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const last = coords[coords.length - 1];
   return (
     <svg
       width={width}
@@ -50,26 +54,34 @@ function Sparkline({ points, color }: { points: number[]; color: string }) {
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
       className="shrink-0"
+      data-sparkline
     >
+      <polygon
+        fill={color}
+        fillOpacity="0.14"
+        points={`${inset},${height} ${line} ${last.x.toFixed(1)},${height}`}
+      />
       <polyline
         fill="none"
         stroke={color}
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-        points={coords.join(" ")}
+        points={line}
+      />
+      <circle
+        cx={last.x}
+        cy={last.y}
+        r="3"
+        fill={color}
+        stroke="var(--surface-2)"
+        strokeWidth="1.5"
       />
     </svg>
   );
 }
 
 const SCENARIO_ORDER: readonly ScenarioKey[] = ["healthy", "quota", "offline"];
-
-const INITIAL_RESET_SECONDS: Record<ScenarioKey, number> = {
-  healthy: 1 * 3600 + 42 * 60 + 18,
-  quota: 1 * 3600 + 23 * 60 + 5,
-  offline: 55 * 60 + 14,
-};
 
 function handleRovingTabs<T extends string>(
   e: React.KeyboardEvent<HTMLButtonElement>,
@@ -102,37 +114,27 @@ export default function FleetWorkbench() {
   );
   const [isStreaming, setIsStreaming] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [tick, setTick] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
 
   const scenarioRef = useRef<ScenarioKey>(scenarioKey);
   scenarioRef.current = scenarioKey;
-  const countdownRef = useRef<HTMLSpanElement>(null);
-  const remainingRef = useRef<number>(INITIAL_RESET_SECONDS.healthy);
 
   useEffect(() => {
     setReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
-  // Reset countdown when scenario changes
-  useEffect(() => {
-    remainingRef.current = INITIAL_RESET_SECONDS[scenarioKey];
-    if (countdownRef.current) {
-      countdownRef.current.textContent = formatHMS(remainingRef.current);
-    }
-  }, [scenarioKey]);
+  // Each scenario tells its story from the start
+  useEffect(() => setElapsed(0), [scenarioKey]);
 
-  // Lightweight 1 Hz countdown paused when tab is hidden or streaming is paused (0% idle rAF CPU)
+  // One 1 Hz clock drives readings, countdowns and the menu bar. It rests in a hidden tab.
+  const isRunning = isStreaming && !reducedMotion;
   useEffect(() => {
-    if (!isStreaming || reducedMotion) return;
+    if (!isRunning) return;
     const id = window.setInterval(() => {
-      if (document.hidden) return;
-      remainingRef.current = Math.max(0, remainingRef.current - 1);
-      if (countdownRef.current) {
-        countdownRef.current.textContent = formatHMS(remainingRef.current);
-      }
+      if (!document.hidden) setElapsed((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isStreaming, reducedMotion]);
+  }, [isRunning]);
 
   // WebMCP: feature-detected navigator.modelContext.registerTool
   useEffect(() => {
@@ -218,29 +220,19 @@ export default function FleetWorkbench() {
     };
   }, []);
 
-  // Host vitals drift gently while visible & streaming
-  useEffect(() => {
-    if (!isStreaming || reducedMotion) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setTick((t) => t + 1);
-    }, 1800);
-    return () => window.clearInterval(timer);
-  }, [isStreaming, reducedMotion]);
-
   const scenario = FLEET_SCENARIOS[scenarioKey];
   const selected = scenario.hosts.find((h) => h.id === selectedHostId) ?? scenario.hosts[0];
-  const drift = (seed: number, base: number) =>
-    tick === 0 || selected.status === "offline"
-      ? base
-      : Math.min(99, Math.max(2, base + Math.round(Math.sin((tick + seed) * 1.15) * 3)));
-  const cpu = drift(1, selected.cpu);
+  const reading = Math.floor(elapsed / READING_EVERY_SECONDS);
+  const seed = scenario.hosts.indexOf(selected) + 1;
+  const cpu = readingAt(selected.cpu, seed, reading);
   const vitals = [
     { label: "CPU", value: cpu },
-    { label: "RAM", value: drift(4, selected.ram) },
+    { label: "RAM", value: readingAt(selected.ram, seed + 4, reading) },
     { label: "Swap", value: selected.swap },
     { label: "Disk", value: selected.disk },
   ];
-  const history = tick === 0 ? selected.history : [...selected.history.slice(1), cpu];
+  const history = rollingHistory(selected.history, selected.cpu, seed, reading);
+  const clock = demoClock(elapsed);
   const online = scenario.hosts.filter((h) => h.status !== "offline").length;
   const peakQuota = scenario.quotas.reduce((max, q) => (q.used > max.used ? q : max));
   const menuBarAlert = online < scenario.hosts.length || Boolean(scenario.alertBanner);
@@ -317,7 +309,9 @@ export default function FleetWorkbench() {
               {online}/{scenario.hosts.length}
               {peakQuota.used >= 88 ? ` · ${peakQuota.used}%` : ""}
             </span>
-            <span>Tue 09:41</span>
+            <span>
+              Tue {String(clock.hour).padStart(2, "0")}:{clock.minute}
+            </span>
           </div>
         </div>
 
@@ -327,7 +321,8 @@ export default function FleetWorkbench() {
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2.5 text-[1.0625rem] font-extrabold tracking-[-0.02em] text-[var(--ink-1)]">
                 <span
-                  className="dot"
+                  key={isRunning ? reading : "still"}
+                  className={isRunning && reading > 0 ? "dot dot-beat" : "dot"}
                   style={{
                     backgroundColor: scenario.alertBanner ? "var(--crit-fill)" : "var(--ok-fill)",
                   }}
@@ -335,6 +330,7 @@ export default function FleetWorkbench() {
                 FleetHUD
               </span>
               <span className="sm font-semibold text-[var(--ink-3)]">
+                {isStreaming ? "" : "Paused · "}
                 {scenario.headlineStatus}
               </span>
             </div>
@@ -342,7 +338,12 @@ export default function FleetWorkbench() {
             {scenario.alertBanner && (
               <div className="notice notice-crit mt-3.5">
                 <p className="font-bold">{scenario.alertBanner.title}</p>
-                <p className="text-[var(--ink-2)]">{scenario.alertBanner.detail}</p>
+                <p className="text-[var(--ink-2)]">
+                  {scenario.alertBanner.detail.replace(
+                    `resets in ${peakQuota.resetsIn}`,
+                    `resets in ${formatRemaining(secondsLeft(peakQuota.resetsIn, elapsed))}`,
+                  )}
+                </p>
               </div>
             )}
 
@@ -398,7 +399,10 @@ export default function FleetWorkbench() {
                   </p>
                 </div>
                 {selected.status !== "offline" && (
-                  <Sparkline points={history} color={meterFill(cpu)} />
+                  <Sparkline
+                    points={history}
+                    color={isStreaming ? meterFill(cpu) : "var(--ink-3)"}
+                  />
                 )}
               </div>
 
@@ -509,15 +513,17 @@ export default function FleetWorkbench() {
               className="sm mb-6 hidden items-center justify-between font-bold lg:flex"
               aria-hidden="true"
             >
-              <span>9:41</span>
+              <span>
+                {clock.hour}:{clock.minute}
+              </span>
               <span className="h-[26px] w-[92px] rounded-full bg-[var(--bezel)]" />
               <span>5G</span>
             </div>
             <p className="text-[1.75rem] font-extrabold leading-none tracking-[-0.035em]">Quotas</p>
             <p className="sm mt-2 text-[var(--ink-3)]">
               {peakQuota.label} resets in{" "}
-              <span ref={countdownRef} className="strong">
-                {formatHMS(INITIAL_RESET_SECONDS[scenarioKey])}
+              <span className="strong" data-countdown>
+                {formatCountdown(secondsLeft(peakQuota.resetsIn, elapsed))}
               </span>
             </p>
             <div className="mt-6 space-y-5">
@@ -534,7 +540,8 @@ export default function FleetWorkbench() {
                   </div>
                   <Meter percent={quota.used} segments={20} decorative />
                   <p className="sm mt-1.5 text-[var(--ink-3)]">
-                    {quota.window} · resets in {quota.resetsIn}
+                    {quota.window} · resets in{" "}
+                    {formatRemaining(secondsLeft(quota.resetsIn, elapsed))}
                   </p>
                 </div>
               ))}

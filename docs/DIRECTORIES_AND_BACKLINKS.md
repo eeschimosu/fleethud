@@ -27,6 +27,7 @@ Drafts and facts only. Nothing here has been submitted. Launch posts for Hacker 
 | Platforms | macOS 15 and iOS 18 for the apps, macOS and Linux for the collector |
 | Built with | Swift 6 and SwiftUI, Go without dependencies, Astro and React on Cloudflare Workers |
 | Privacy | https://fleethud.iglustar.io/privacy |
+| Pictures | [`hero-light.webp`](../web/public/studio/hero-light.webp), [`hero-dark.webp`](../web/public/studio/hero-dark.webp), [`og-image.webp`](../assets/brand/og-image.webp). Generated desk, real interface, demo data |
 | Under 80 characters | Mac menu bar monitor for your machines and AI coding quotas |
 | Under 160 characters | See CPU, memory, GPU, failed services and AI quotas for all your machines in the Mac menu bar and on iPhone. Open source, with a read-only collector. |
 
@@ -80,7 +81,7 @@ What the maintainer needs in order to write it:
 
 ## MacUpdate
 
-Not possible yet, because a listing needs an app to download. MacUpdate's [listing guidelines](https://macupdate.freshdesk.com/support/solutions/articles/5000548248-listing-guidelines) say the listed version must match the version inside the app, and a person reviews each [submission](https://www.macupdate.com/help/submit-app).
+Not possible yet, because a listing needs an app to download. MacUpdate's listing guidelines said the listed version must match the version inside the app. That page returned 404 on 24 December 2026, so read the current rules on the [submission page](https://www.macupdate.com/help/submit-app) first.
 
 - **Category:** Developer Tools, or System Utilities
 - **Requires:** macOS 15

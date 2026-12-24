@@ -25,5 +25,5 @@
 
 ## 4. Ready-to-Review Launch Assets
 - Interactive landing page at `web/` with live scenario switching.
-- High-contrast Sienna OG card (`assets/brand/og-image.png`) sized for X / HN / Discord unfurls.
+- High-contrast Sienna OG card (`assets/brand/og-image.webp`, with a PNG copy) sized for X / HN / Discord unfurls.
 - Clean iOS Simulator & macOS menu-bar screenshots verified across light daylight surfaces.

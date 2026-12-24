@@ -98,6 +98,63 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("live demo: readings, chart and countdown move together, and pause means still", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const demo = page.locator("#workbench");
+    const state = async () => ({
+      countdown: await demo.locator("[data-countdown]").textContent(),
+      chart: await demo.locator("[data-sparkline] polyline").getAttribute("points"),
+      vitals: await demo.locator("#workbench-host-panel").textContent(),
+    });
+
+    const before = await state();
+    await expect.poll(async () => (await state()).countdown).not.toBe(before.countdown);
+    await expect.poll(async () => (await state()).chart).not.toBe(before.chart);
+
+    await page.getByRole("button", { name: "Pause telemetry" }).click();
+    await expect(demo.getByText("Paused · 4/4 hosts online")).toBeVisible();
+    const paused = await state();
+    await page.waitForTimeout(2500);
+    expect(await state()).toEqual(paused);
+
+    // A new scenario starts from its own first second
+    await page.getByRole("tab", { name: "Quota burn" }).click();
+    await expect(demo.locator("[data-countdown]")).toHaveText("1:23:18");
+    await expect(demo.getByText(/Window resets in 1h 23m/)).toBeVisible();
+  });
+
+  test("studio shot follows the theme and loads only the visible picture", async ({ page }) => {
+    const loaded: string[] = [];
+    page.on("response", (res) => {
+      if (res.url().includes("/studio/") && res.ok()) loaded.push(new URL(res.url()).pathname);
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const shot = (theme: string) => page.locator(`.studio-${theme}`);
+    const width = (theme: string) =>
+      shot(theme).evaluate((img: HTMLImageElement) => img.naturalWidth);
+
+    await shot("light").scrollIntoViewIfNeeded();
+    await expect.poll(() => width("light")).toBe(1920);
+    await expect(shot("dark")).toBeHidden();
+    expect(loaded).toEqual(["/studio/hero-light.webp"]);
+
+    await page.getByRole("button", { name: "Dark mode" }).click();
+    await expect(shot("light")).toBeHidden();
+    await shot("dark").scrollIntoViewIfNeeded();
+    await expect.poll(() => width("dark")).toBe(1920);
+
+    for (const [file, type] of [
+      ["/og-image.webp", "image/webp"],
+      ["/og-image.png", "image/png"],
+    ]) {
+      const res = await page.request.get(file);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toContain(type);
+    }
+  });
+
   test("WebMCP registers inspect_demo_cluster and simulate_host_alert when navigator.modelContext exists", async ({
     page,
   }) => {

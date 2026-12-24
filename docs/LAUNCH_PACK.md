@@ -131,7 +131,7 @@ Two rules shape this section:
 | Why not Grafana, Netdata or Glances? | They are better for history, many metrics and teams. This shows a handful of numbers without opening anything, plus quotas and lanes, which they do not know about |
 | Is it safe to run? | GET only, loopback by default, no root, standard library only. A non-loopback address needs a token unless you override it |
 | Does it send data home? | No. Push to a console is off by default, and the console can be self-hosted |
-| Does it read my prompts? | No. The Codex reader opens session files and keeps only the limit entries. The Claude part keeps percentages, reset times, session and repository names |
+| Does it read my prompts? | No. The Codex reader opens session files and keeps only the limit entries. The Claude part keeps percentages and reset times, and for each session its name, model, repository, branch and pull request number |
 | Why $29 if it is MIT? | See section 2 |
 | Linux desktop? Windows? | The collector runs on Linux. There is no desktop app outside Apple platforms, and nothing for Windows |
 
@@ -214,7 +214,17 @@ Hold until there is a signed app to download. Current rules were not found, so a
 >
 > It is MIT. I would like to know which number you would want to see first.
 
-**Gallery, in order:** the playground with one machine down, the menu bar popover, the iPhone quota screen, the setup steps, dark mode. Files for most of these are in [`screenshots/`](screenshots). The playground images still have to be captured. Screenshots of the demo fleet need the word "demo" in the caption.
+**Gallery, in order**
+
+| | Picture | File |
+|---|---|---|
+| 1 | The menu bar popover on a laptop | [`hero-light.webp`](../web/public/studio/hero-light.webp) |
+| 2 | The playground with one machine down | [`playground-01-offline.webp`](screenshots/playground-01-offline.webp) |
+| 3 | The iPhone quota screen | [`ios-6.9-02-quota-burn.png`](screenshots/ios-6.9-02-quota-burn.png) |
+| 4 | The setup steps | [`playground-02-setup.webp`](screenshots/playground-02-setup.webp) |
+| 5 | Dark mode | [`hero-dark.webp`](../web/public/studio/hero-dark.webp) |
+
+Pictures of the demo fleet need the word "demo" in the caption. In 1 and 5 the desk and laptop are a generated image, and the interface on the display is a screenshot of the demo on the site. Say so if asked, and never call them photographs of the Mac app. The link preview is [`og-image.webp`](../assets/brand/og-image.webp), 1200x630, with a PNG copy.
 
 ## 9. Launch day
 
