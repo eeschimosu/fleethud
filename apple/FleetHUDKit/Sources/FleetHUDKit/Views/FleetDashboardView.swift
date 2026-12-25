@@ -2,14 +2,16 @@ import SwiftUI
 
 public struct FleetDashboardView: View {
     @Bindable public var store: FleetStore
+    private let pro: ProStore
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var laneFilter: LaneFilter = .all
     @State private var tokenDraft: String = ""
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .light
 
-    public init(store: FleetStore) {
+    public init(store: FleetStore, pro: ProStore) {
         self.store = store
+        self.pro = pro
     }
 
     private enum LaneFilter: String, CaseIterable, Identifiable {
@@ -56,11 +58,11 @@ public struct FleetDashboardView: View {
                     .padding(.vertical, 9)
                     .background(SiennaTheme.inkPrimary, in: Capsule())
                     .padding(.bottom, 64)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
         .fleetAppearance()
-        .animation(.easeOut(duration: 0.2), value: store.toastMessage)
+        .animation(reduceMotion ? .easeOut(duration: 0.2) : .snappy, value: store.toastMessage)
         .sheet(isPresented: Binding(
             get: { store.selectedHost != nil },
             set: { if !$0 { store.selectedHostId = nil } }
@@ -77,6 +79,7 @@ public struct FleetDashboardView: View {
         }
         .task {
             store.startPolling()
+            await pro.run()
         }
     }
 
@@ -315,6 +318,21 @@ public struct FleetDashboardView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                }
+
+                if pro.isOffered {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ProSettingsSection(
+                            name: "FleetHUD",
+                            site: URL(string: "https://fleethud.iglustar.io/#pro")!,
+                            store: pro
+                        )
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(SiennaTheme.inkPrimary)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .siennaCard(cornerRadius: 12)
                 }
 
                 VStack(alignment: .leading, spacing: 10) {

@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct FleetHUDiOSApp: App {
     @State private var store = FleetStore()
+    @State private var pro = ProStore(app: "fleethud", productID: "com.fleethud.app.pro")
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -19,7 +20,7 @@ struct FleetHUDiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            FleetDashboardView(store: store)
+            FleetDashboardView(store: store, pro: pro)
                 .onOpenURL { url in
                     handleDeepLink(url)
                 }

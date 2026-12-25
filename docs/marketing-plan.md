@@ -21,7 +21,7 @@
 3. **Stage 2 (Show HN + Reddit r/LocalLLaMA & r/MacApps)**: Technical post titled *"Show HN: FleetHUD – Native SwiftUI menu-bar & iOS monitor for multi-machine AI coding setups"* linking directly to the Go agent repo and live interactive HUD demo.
 4. **Stage 3 (Monetization — Optional)**:
    - **Open Core Free**: Unlimited local Mac telemetry + up to 2 remote hosts + open-source Go agent.
-   - **Fleet Pro ($29 one-time or $4/mo)**: Unlimited remote hosts, iOS Widgets & Live Activities, quota burn forecasting, multi-subscription tracking, and push alerts for failed units/stale backups.
+   - **Fleet Pro (€29 one-time, or €49/yr with the All-Access pass)**: Unlimited remote hosts, iOS Widgets & Live Activities, quota burn forecasting, multi-subscription tracking, and push alerts for failed units/stale backups.
 
 ## 4. Ready-to-Review Launch Assets
 - Interactive landing page at `web/` with live scenario switching.

@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct FleetHUDMacApp: App {
     @State private var store: FleetStore
+    @State private var pro = ProStore(app: "fleethud", productID: "com.fleethud.app.pro")
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -31,7 +32,7 @@ struct FleetHUDMacApp: App {
         .menuBarExtraStyle(.window)
 
         Window("FleetHUD", id: "main-hud") {
-            FleetDashboardView(store: store)
+            FleetDashboardView(store: store, pro: pro)
                 .frame(minWidth: 520, minHeight: 620)
         }
         .defaultSize(width: 640, height: 760)

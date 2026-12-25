@@ -132,7 +132,7 @@ Two rules shape this section:
 | Is it safe to run? | GET only, loopback by default, no root, standard library only. A non-loopback address needs a token unless you override it |
 | Does it send data home? | No. Push to a console is off by default, and the console can be self-hosted |
 | Does it read my prompts? | No. The Codex reader opens session files and keeps only the limit entries. The Claude part keeps percentages and reset times, and for each session its name, model, repository, branch and pull request number |
-| Why $29 if it is MIT? | See section 2 |
+| Why €29 if it is MIT? | See section 2 |
 | Linux desktop? Windows? | The collector runs on Linux. There is no desktop app outside Apple platforms, and nothing for Windows |
 
 ## 7. Reddit
