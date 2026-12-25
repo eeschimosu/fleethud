@@ -1,7 +1,7 @@
 export type Theme = "light" | "dark";
 
 export const THEME_KEY = "fleethud-theme";
-export const THEME_GROUND: Record<Theme, string> = { light: "#f4f1ea", dark: "#191714" };
+export const THEME_GROUND: Record<Theme, string> = { light: "#faf9f5", dark: "#211813" };
 
 /**
  * Runs inline in <head>, before first paint. Light unless the visitor chose dark here before:

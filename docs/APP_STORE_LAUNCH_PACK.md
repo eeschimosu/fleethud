@@ -15,7 +15,7 @@
 | **Bundle ID (iOS)** | `com.fleethud.app` | Matches `project.pbxproj` |
 | **Bundle ID (WidgetKit)** | `com.fleethud.app.widget` | Matches `project.pbxproj` |
 | **Bundle ID (macOS)** | `com.fleethud.macos` | Matches `project.pbxproj` |
-| **Version / Build** | `0.1.0` (Build `2`) | Aligned across iOS, Widget, macOS |
+| **Version / Build** | `0.3.0` (Build `2`) | Aligned across iOS, Widget, macOS |
 | **Age Rating** | `4+` (No objectionable content) | Clean |
 | **Pricing** | Open Core Free (or paid pro tier per release decision) | Configurable in ASC |
 | **Support URL** | `https://fleethud.iglustar.io` | Live (`HTTP 200`) |
@@ -56,7 +56,7 @@ BUILT NATIVE, LOCAL-FIRST, AND READ-ONLY
 • Zero tracking: No third-party analytics, no ad SDKs, and no account required. Open source under the MIT License.
 ```
 
-### What's New in This Version (`0.1.0`)
+### What's New in This Version (`0.3.0`)
 ```text
 Initial release of FleetHUD for macOS and iOS:
 • Native macOS menu bar popover and full HUD window

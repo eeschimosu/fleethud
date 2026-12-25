@@ -2,6 +2,7 @@ import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import cspHashes from "./scripts/csp-hashes.mjs";
 
 const site = process.env.SITE_URL || "https://fleethud.iglustar.io";
 
@@ -21,5 +22,5 @@ export default defineConfig({
       external: ["node:async_hooks", "node:crypto"],
     },
   },
-  integrations: [react()],
+  integrations: [react(), cspHashes()],
 });

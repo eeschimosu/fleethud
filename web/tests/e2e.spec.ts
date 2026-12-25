@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const THEMES = ["light", "dark"] as const;
-const GROUND = { light: "rgb(244, 241, 234)", dark: "rgb(25, 23, 20)" } as const;
+const GROUND = { light: "rgb(250, 249, 245)", dark: "rgb(33, 24, 19)" } as const;
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];

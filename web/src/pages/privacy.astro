@@ -1,4 +1,5 @@
 ---
+import SuiteRow from "../components/SuiteRow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import Base from "../layouts/Base.astro";
 import { siteUrl } from "../lib/site";
@@ -27,7 +28,7 @@ const canonicalUrl = siteUrl("/privacy");
     <div class="wrap flex h-full items-center justify-between">
       <a href="/" class="flex shrink-0 items-center gap-2.5 text-[var(--ink-1)] no-underline">
         <img src="/favicon.svg" alt="" width="30" height="30" class="rounded-[7px]" />
-        <span class="text-[1.375rem] font-extrabold tracking-[-0.04em]">FleetHUD</span>
+        <span class="text-[1.25rem] font-extrabold tracking-[-0.035em]">FleetHUD</span>
       </a>
       <nav aria-label="Privacy navigation" class="flex items-center gap-3 sm:gap-6">
         <a href="/" class="nav-link max-[399px]:!hidden">Overview</a>
@@ -121,7 +122,7 @@ const canonicalUrl = siteUrl("/privacy");
           <p class="mt-2.5">
             We do not sell, rent, or share your data with advertisers or data brokers. The hosted
             web application runs on Cloudflare Workers and Cloudflare D1. The site serves its own copies
-            of Plus Jakarta Sans and JetBrains Mono, so your browser contacts no font service.
+            of Bricolage Grotesque, Instrument Serif and JetBrains Mono, so your browser contacts no font service.
           </p>
         </div>
 
@@ -170,6 +171,9 @@ const canonicalUrl = siteUrl("/privacy");
         <a href="/openapi.json" class="nav-link">OpenAPI 3.1</a>
         <a href="/.well-known/mcp.json" class="nav-link">MCP</a>
       </nav>
+    </div>
+    <div class="wrap pb-6">
+      <SuiteRow />
     </div>
   </footer>
 </Base>

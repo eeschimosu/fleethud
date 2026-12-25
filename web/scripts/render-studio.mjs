@@ -97,18 +97,20 @@ async function compose(browser, { plate, desk, scene, name, copy = "" }) {
 }
 
 const CARD_COPY = `
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&display=block">
   <style>
+    @font-face { font-family: Bricolage; font-weight: 200 800; src: url(${dataUrl(path.join(site, "fonts/bricolage-var.woff2"), "font/woff2")}); }
+    @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url(${dataUrl(path.join(site, "fonts/instrument-serif-italic.woff2"), "font/woff2")}); }
+    em { font: italic 400 1.12em/0.8 'Instrument Serif'; letter-spacing: -0.02em; }
     .copy { position: absolute; left: 60px; top: 0; bottom: 0; width: 430px; display: flex;
-      flex-direction: column; justify-content: center; padding-bottom: 92px; font-family: "Plus Jakarta Sans"; color: #1b1916; }
+      flex-direction: column; justify-content: center; padding-bottom: 92px; font-family: Bricolage; color: #3d2e25; }
     .brand { display: flex; align-items: center; gap: 13px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
     .brand img { width: 46px; height: 46px; border-radius: 11px; }
     h1 { margin-top: 30px; font-size: 66px; line-height: 0.98; font-weight: 800; letter-spacing: -0.045em; }
-    p { margin-top: 26px; font-size: 23px; line-height: 1.38; font-weight: 600; color: #45403a; }
+    p { margin-top: 26px; font-size: 23px; line-height: 1.38; font-weight: 500; color: #5e4c40; }
   </style>
   <div class="copy">
     <div class="brand"><img src="${dataUrl(path.join(brand, "favicon.svg"), "image/svg+xml")}">FleetHUD</div>
-    <h1>Know before your agents stall</h1>
+    <h1>Know before your agents <em>stall</em></h1>
     <p>Machines and AI quotas in your<br>Mac menu bar. Open source.</p>
   </div>`;
 

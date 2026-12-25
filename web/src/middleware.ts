@@ -1,8 +1,10 @@
 import { defineMiddleware } from "astro:middleware";
 import { checkEdgeRateLimit, resolveRateLimitBucket } from "./lib/rate-limit";
 
-const CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+// The build replaces the placeholder with the hashes of Astro's inline scripts (scripts/csp-hashes.mjs).
+// The dev server has no build step, so it alone allows inline scripts.
+const INLINE_SCRIPTS = import.meta.env.DEV ? "'unsafe-inline'" : "__INLINE_SCRIPT_HASHES__";
+const CSP = `default-src 'self'; script-src 'self' ${INLINE_SCRIPTS}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'`;
 
 const MAX_API_BODY_BYTES = 32_768;
 
@@ -24,7 +26,19 @@ function applySecurityHeaders(headers: Headers, pathname: string) {
   }
 }
 
+/** Where to send a plain-http visitor. Only the edge sets cf-ray, so `wrangler dev` stays on http. */
+function httpsUpgrade(request: Request): Response | null {
+  if (!request.url.startsWith("http:") || !request.headers.has("cf-ray")) return null;
+  return new Response(null, {
+    status: request.method === "GET" || request.method === "HEAD" ? 301 : 308,
+    headers: { Location: request.url.replace("http:", "https:") },
+  });
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
+  const upgrade = httpsUpgrade(context.request);
+  if (upgrade) return upgrade;
+
   const url = new URL(context.request.url);
   const pathname = url.pathname;
   const method = context.request.method.toUpperCase();
