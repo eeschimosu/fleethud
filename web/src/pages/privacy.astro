@@ -3,7 +3,7 @@ import SuiteRow from "../components/SuiteRow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import Base from "../layouts/Base.astro";
 import { siteUrl } from "../lib/site";
-import { PRO_PRIVACY } from "../suite-pro/pro";
+import { PRO_PRIVACY, WAITLIST_PRIVACY } from "../suite-pro/pro";
 
 export const prerender = true;
 
@@ -39,7 +39,7 @@ const canonicalUrl = siteUrl("/privacy");
     </div>
   </header>
 
-  <main id="main" class="wrap py-12 sm:py-16">
+  <main id="main" tabindex="-1" class="wrap py-12 sm:py-16">
     <article class="mx-auto max-w-[62ch]">
       <h1 class="heading">Privacy Policy</h1>
       <p class="sm mt-3 text-[var(--ink-3)]">Effective date: December 25, 2026</p>
@@ -125,6 +125,7 @@ const canonicalUrl = siteUrl("/privacy");
             web application runs on Cloudflare Workers and Cloudflare D1. The site serves its own copies
             of Bricolage Grotesque, Instrument Serif and JetBrains Mono, so your browser contacts no font service.
           </p>
+          <p class="mt-2.5">{WAITLIST_PRIVACY}</p>
           <p class="mt-2.5">{PRO_PRIVACY}</p>
         </div>
 

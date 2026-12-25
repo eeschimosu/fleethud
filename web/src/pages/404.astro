@@ -1,12 +1,11 @@
 ---
 import ThemeToggle from "../components/ThemeToggle.astro";
 import Base from "../layouts/Base.astro";
-import { siteUrl } from "../lib/site";
 
 export const prerender = true;
 ---
 
-<Base title="Page Not Found - FleetHUD" canonical={siteUrl("/404")}>
+<Base title="Page Not Found - FleetHUD">
   <meta slot="head" name="robots" content="noindex" />
   <header class="site-header is-scrolled">
     <div class="wrap flex h-full items-center justify-between">
@@ -22,7 +21,7 @@ export const prerender = true;
     </div>
   </header>
 
-  <main id="main" class="wrap py-20 sm:py-28">
+  <main id="main" tabindex="-1" class="wrap py-20 sm:py-28">
     <div class="face mx-auto max-w-[540px] p-8 text-center">
       <p class="code text-[var(--ink-3)]">HTTP 404</p>
       <h1 class="heading mt-2">Page not found</h1>

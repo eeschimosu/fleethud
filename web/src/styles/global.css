@@ -599,6 +599,10 @@ pre.code {
   box-shadow: var(--shadow);
 }
 
+main:focus {
+  outline: none;
+}
+
 .menubar {
   display: flex;
   align-items: center;
@@ -767,16 +771,23 @@ pre.code {
     padding: 84px 0 32px;
   }
 
-  .recorder[data-live] .night-captions {
+  .recorder[data-live] .night-caption[data-on="false"] {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Stacked from the first paint, not once the script runs, so nothing below them moves */
+@media (min-width: 1024px) and (min-height: 720px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .night-captions {
     display: grid;
   }
 
-  .recorder[data-live] .night-caption {
+  .night-caption {
     grid-area: 1 / 1;
   }
 
-  .recorder[data-live] .night-caption[data-on="false"] {
-    opacity: 0;
+  .recorder:not([data-live]) .night-caption:not(:last-child) {
     visibility: hidden;
   }
 }
