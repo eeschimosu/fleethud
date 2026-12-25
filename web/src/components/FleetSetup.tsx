@@ -81,7 +81,7 @@ function Step({ step }: { step: SetupStep }) {
           Copy
         </CopyButton>
       </div>
-      <pre className="code mt-2 max-h-[24rem] overflow-auto" tabIndex={0}>
+      <pre className="code mt-2 max-h-[24rem] overflow-auto" tabIndex={0} role="region" aria-label="Generated setup">
         <code>{step.code}</code>
       </pre>
     </li>

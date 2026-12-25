@@ -140,7 +140,7 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
     await expect(shot("dark")).toBeHidden();
     expect(loaded).toEqual(["/studio/hero-light.webp"]);
 
-    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.getByRole("button", { name: "Dark theme" }).click();
     await expect(shot("light")).toBeHidden();
     await shot("dark").scrollIntoViewIfNeeded();
     await expect.poll(() => width("dark")).toBe(1920);
@@ -337,7 +337,7 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
         const errors = collectErrors(page);
         await page.setViewportSize(viewport);
         await page.goto("/", { waitUntil: "networkidle" });
-        if (theme === "dark") await page.getByRole("button", { name: "Dark mode" }).click();
+        if (theme === "dark") await page.getByRole("button", { name: "Dark theme" }).click();
         await expect.poll(() => groundOf(page)).toBe(GROUND[theme]);
 
         const maxScroll = await page.evaluate(
@@ -386,7 +386,7 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
     expect(await groundOf(page)).toBe(GROUND.light);
     expect(await page.evaluate(() => localStorage.getItem("fleethud-theme"))).toBeNull();
 
-    const toggle = page.getByRole("button", { name: "Dark mode" });
+    const toggle = page.getByRole("button", { name: "Dark theme" });
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
@@ -402,7 +402,7 @@ test.describe("FleetHUD Landing Page & Interactive Cockpit", () => {
     expect(await groundOf(page)).toBe(GROUND.dark);
     expect(await lowContrastText(page)).toEqual([]);
     await page.screenshot({ path: "test-results/console-auth-dark-1440.png" });
-    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.getByRole("button", { name: "Dark theme" }).click();
     await expect.poll(() => groundOf(page)).toBe(GROUND.light);
     await page.reload({ waitUntil: "networkidle" });
     expect(await firstTheme()).toBe("light");
@@ -536,7 +536,7 @@ test.describe("FleetHUD Cloud Console Auth, API 401, and Tenant Isolation", () =
     ).toBeLessThanOrEqual(0);
     await pageA.screenshot({ path: "test-results/console-workspace-390.png", fullPage: true });
     await pageA.setViewportSize({ width: 1440, height: 900 });
-    await pageA.getByRole("button", { name: "Dark mode" }).click();
+    await pageA.getByRole("button", { name: "Dark theme" }).click();
     await expect.poll(() => groundOf(pageA)).toBe(GROUND.dark);
     await pageA.waitForTimeout(400); // let the theme crossfade finish before the screenshot
     expect(await lowContrastText(pageA)).toEqual([]);

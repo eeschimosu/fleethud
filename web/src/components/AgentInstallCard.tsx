@@ -38,7 +38,7 @@ export FLEETHUD_AGENT_TOKEN="$(openssl rand -hex 24)"
               : "Copy command"}
         </button>
       </div>
-      <pre className="code overflow-x-auto text-[var(--ink-2)]">
+      <pre className="code overflow-x-auto text-[var(--ink-2)]" tabIndex={0} role="region" aria-label="Install commands">
         <code ref={codeRef}>{command}</code>
       </pre>
       <p className="sm mt-4 text-[var(--ink-3)]">

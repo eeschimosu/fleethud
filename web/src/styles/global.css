@@ -346,7 +346,6 @@ pre.code {
 }
 
 .btn-sm {
-  min-height: 40px;
   padding: 0 16px;
   border-radius: var(--suite-r-button);
   font-size: var(--text-sm);
@@ -475,36 +474,9 @@ pre.code {
   cursor: default;
 }
 
-.theme-toggle {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition:
-    background-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
-}
-
-.theme-toggle:hover {
-  background-color: var(--surface-3);
-  color: var(--ink-1);
-}
-
-.theme-toggle .icon-sun,
-[data-theme="dark"] .theme-toggle .icon-moon {
-  display: none;
-}
-
-[data-theme="dark"] .theme-toggle .icon-sun {
-  display: block;
-}
-
 .field {
   width: 100%;
-  min-height: 46px;
+  min-height: var(--suite-control-h);
   padding: 0 14px;
   border: 1px solid var(--hairline-strong);
   border-radius: 11px;

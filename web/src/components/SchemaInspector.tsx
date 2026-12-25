@@ -78,7 +78,7 @@ export default function SchemaInspector() {
         role="tabpanel"
         aria-labelledby={`schema-tab-${endpoint.replaceAll("/", "-")}`}
       >
-        <pre className="code overflow-x-auto text-[var(--ink-2)]">
+        <pre className="code overflow-x-auto text-[var(--ink-2)]" tabIndex={0} role="region" aria-label="Payload">
           <code>{SAMPLES[endpoint]}</code>
         </pre>
       </div>
