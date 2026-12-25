@@ -4,6 +4,7 @@ import FleetPlayground from "../components/FleetPlayground";
 import FleetWorkbench from "../components/FleetWorkbench";
 import Meter from "../components/Meter";
 import NightRecorder from "../components/NightRecorder";
+import ProSection from "../components/ProSection.astro";
 import SchemaInspector from "../components/SchemaInspector";
 import SuiteRow from "../components/SuiteRow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
@@ -54,13 +55,7 @@ const JSON_LD = {
           "@type": "Offer",
           name: "Open Core",
           price: "0",
-          priceCurrency: "USD",
-        },
-        {
-          "@type": "Offer",
-          name: "Fleet Pro (Native App License)",
-          price: "29",
-          priceCurrency: "USD",
+          priceCurrency: "EUR",
         },
       ],
     },
@@ -130,7 +125,7 @@ const JSON_LD = {
         <a href="#night" class="nav-link max-lg:!hidden">How it works</a>
         <a href="#apple" class="nav-link max-md:!hidden">Mac and iPhone</a>
         <a href="#agent" class="nav-link max-md:!hidden">Collector</a>
-        <a href="#pricing" class="nav-link max-md:!hidden">Pricing</a>
+        <a href="#pro" class="nav-link max-md:!hidden">Pro</a>
         <ThemeToggle />
         <a href="/console" class="btn btn-plain btn-sm max-[399px]:!hidden">Console</a>
         <details id="section-menu" class="section-menu md:hidden">
@@ -146,7 +141,7 @@ const JSON_LD = {
               <a href="#night">How it works</a>
               <a href="#apple">Mac and iPhone</a>
               <a href="#agent">Collector</a>
-              <a href="#pricing">Pricing</a>
+              <a href="#pro">Pro</a>
               <a href="#faq">Questions</a>
               <a href="/console">Cloud Console</a>
             </div>
@@ -381,44 +376,7 @@ const JSON_LD = {
       </div>
     </section>
 
-    <section id="pricing" class="band">
-      <div class="wrap">
-        <h2 class="heading max-w-[20ch]" data-reveal>Free on your own Macs, $29 once for the fleet</h2>
-        <div class="mt-12 grid gap-6 md:grid-cols-2">
-          <div class="flex flex-col justify-between rounded-[22px] border border-[var(--hairline)] p-7" data-reveal>
-            <div>
-              <h3 class="strong">Open Core</h3>
-              <p class="mt-2 text-[3rem] font-extrabold leading-none tracking-[-0.045em] text-[var(--ink-1)]">$0</p>
-              <ul class="mt-6 space-y-2.5">
-                <li>Live telemetry from the Mac you are on</li>
-                <li>Read-only collector for macOS and Linux</li>
-                <li>Your own RAM, disk, and quota alert limits</li>
-              </ul>
-            </div>
-            <a href="#agent" class="btn btn-plain mt-8 w-full">See the collector</a>
-          </div>
-          <div class="face flex flex-col justify-between p-7" data-reveal style="--i: 1;">
-            <div>
-              <h3 class="strong">Fleet Pro and Cloud Sync</h3>
-              <p class="mt-2 flex items-baseline gap-3">
-                <span class="text-[3rem] font-extrabold leading-none tracking-[-0.045em] text-[var(--ink-1)]">$29</span>
-                <span class="text-[var(--ink-3)]">one time (free during open beta)</span>
-              </p>
-              <ul class="mt-6 space-y-2.5">
-                <li>iPhone app, widgets, and Live Activity</li>
-                <li>Unlimited machines and AI accounts</li>
-                <li>Hosts, alert rules, and Keychain tokens synced across devices</li>
-              </ul>
-              <p class="sm mt-4 text-[var(--ink-3)]">
-                Self-hosting and the Cloud Console are free now. The $29 license applies only when
-                the paid App Store edition launches.
-              </p>
-            </div>
-            <a href="/console" class="btn btn-primary mt-8 w-full">Create your account</a>
-          </div>
-        </div>
-      </div>
-    </section>
+    <ProSection />
 
     <!-- Matches the FAQPage JSON-LD word for word -->
     <section id="faq" class="band band-raised">
@@ -468,7 +426,7 @@ const JSON_LD = {
     <div class="wrap sm flex flex-col justify-between gap-3 py-6 md:flex-row md:items-center">
       <span class="text-[var(--ink-3)]">Native telemetry for multi-machine AI coding fleets</span>
       <nav aria-label="Footer" class="flex flex-wrap gap-x-6">
-        <a href="#pricing" class="nav-link">Pricing</a>
+        <a href="#pro" class="nav-link">Pro</a>
         <a href="/console" class="nav-link">Cloud Console</a>
         <a href="/privacy" class="nav-link">Privacy</a>
         <a href="/terms" class="nav-link">Terms</a>

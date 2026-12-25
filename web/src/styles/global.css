@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./sienna-suite.css";
+@import "../suite-pro/pro.css";
 
 @theme inline {
   --font-sans: var(--suite-font);

@@ -1,6 +1,8 @@
 /// <reference types="astro/client" />
 
-interface AppEnv {
+type ProEnv = import("./suite-pro/pro-worker").ProEnv;
+
+interface AppEnv extends ProEnv {
   DB: D1Database;
   ASSETS: Fetcher;
   BETTER_AUTH_SECRET?: string;

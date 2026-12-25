@@ -3,6 +3,7 @@ import SuiteRow from "../components/SuiteRow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import Base from "../layouts/Base.astro";
 import { siteUrl } from "../lib/site";
+import { PRO_PRIVACY } from "../suite-pro/pro";
 
 export const prerender = true;
 
@@ -124,6 +125,7 @@ const canonicalUrl = siteUrl("/privacy");
             web application runs on Cloudflare Workers and Cloudflare D1. The site serves its own copies
             of Bricolage Grotesque, Instrument Serif and JetBrains Mono, so your browser contacts no font service.
           </p>
+          <p class="mt-2.5">{PRO_PRIVACY}</p>
         </div>
 
         <div>

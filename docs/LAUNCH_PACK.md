@@ -34,14 +34,14 @@ Everything here is a draft. Nothing in this file has been posted, submitted, bou
 
 ## 2. Open source and Pro
 
-| | Open Core | Fleet Pro |
+| | Free | FleetHUD Pro |
 |---|---|---|
-| Price | $0, MIT | $29 once, free during the open beta |
-| For | Anyone who builds from source or self-hosts | People who want the signed App Store edition |
-| Includes | All source code, collector, hub, Mac app, self-hosted console | iPhone app, widgets and Live Activity, unlimited machines and accounts, hosted sync |
+| Price | €0, MIT | €29 once, or €49 a year for Pro in all seven Iglustar tools |
+| For | Anyone who builds from source or self-hosts | People who want finished apps |
+| Includes | All source code, the collector for any number of machines, the web console | Signed Mac and iPhone apps that update themselves, alerts on the phone, 90 days of history, help by email |
 | Status | Available now | Not on sale. No payment is taken anywhere yet |
 
-Say plainly that the source of the Pro features is MIT too. The $29 pays for a signed build, updates and hosted sync, not for a hidden feature. Self-hosters notice when this is vague.
+Say plainly that the source stays MIT, and that nothing that is free today moves behind Pro. Alerts on the phone and 90 days of history still have to be built. Self-hosters notice when this is vague.
 
 ## 3. Before anyone launches
 

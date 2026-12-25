@@ -3,6 +3,7 @@ import SuiteRow from "../components/SuiteRow.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import Base from "../layouts/Base.astro";
 import { siteUrl } from "../lib/site";
+import { PRO_TERMS } from "../suite-pro/pro";
 
 export const prerender = true;
 
@@ -97,10 +98,10 @@ const canonicalUrl = siteUrl("/terms");
         <div>
           <h2 class="strong text-[1.25rem]">4. Price</h2>
           <p class="mt-2.5">
-            Self-hosting and the Cloud Console are free now. The $29 Fleet Pro license applies only
-            when the paid App Store edition launches, and Apple's purchase terms then apply to it.
-            Nothing is charged without a purchase you confirm.
+            Self-hosting and the Cloud Console are free now. Nothing is charged without a purchase
+            you confirm.
           </p>
+          <p class="mt-2.5">{PRO_TERMS}</p>
         </div>
 
         <div>

@@ -19,6 +19,9 @@ export function resolveRateLimitBucket(pathname: string): RateLimitBucket | null
   if (pathname.startsWith("/api/fleet/")) {
     return { scope: "fleet", limit: 60, windowMs: 60_000 };
   }
+  if (pathname === "/api/pro" || pathname.startsWith("/api/pro/")) {
+    return { scope: "pro", limit: 30, windowMs: 60_000 };
+  }
   if (pathname === "/mcp") {
     return { scope: "mcp", limit: 30, windowMs: 60_000 };
   }
